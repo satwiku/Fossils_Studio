@@ -1,0 +1,18 @@
+{
+  "id": "DRR-R003",
+  "name": "High-value payment to a new payee needs supervisor approval",
+  "graph_commit": "<sha of the legacy repo>",
+  "sources": [
+    {"role": "decision", "node": "prog:PAYRTE01", "path": "legacy/cobol/PAYRTE01.cbl", "lines": {"start": 210, "end": 248}, "commit": "<sha of the legacy repo>", "span_hash": "sha256:..."},
+    {"role": "data_definition", "node": "field:PAYREQ.PR-AMOUNT", "path": "legacy/copy/PAYREQ.cpy", "lines": {"start": 12, "end": 12}, "commit": "<sha of the legacy repo>", "span_hash": "sha256:..."},
+    {"role": "parameter", "node": "field:PAYLIMS.LIM-SUPV-AMT", "path": "legacy/copy/PAYLIMS.cpy", "lines": {"start": 7, "end": 7}, "commit": "<sha of the legacy repo>", "span_hash": "sha256:..."}
+  ],
+  "inputs": [
+    {"name": "amount", "term": "Payment amount", "type": "decimal", "unit": "USD", "field": "field:PAYREQ.PR-AMOUNT"}
+  ],
+  "evidence": {"level": "harnessed", "branch_coverage": 1.0},
+  "assertions": [
+    {"about": "business_owner", "value": "Client Operations", "asserted_by": "sme", "by": "sme1", "at": "2027-01-12T15:00:00Z"},
+    {"about": "policy_alignment", "value": "diverges", "asserted_by": "tests", "evidence": "golden tests G04 and G07 fail on the code and pass on the procedure model"}
+  ]
+}

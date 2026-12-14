@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fossils-studio.local/skills/schemas/rule-card.schema.json",
+  "title": "Rule Card v1",
+  "description": "One business rule, extracted from code. Agents fill the fields marked 'agent'; scripts fill the fields marked 'system'. See skills/rule-card-schema.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "name", "type", "statement", "inputs", "outputs", "logic", "depends_on", "source", "covers_candidates", "test_vectors"],
+  "anyOf": [{"required": ["id"]}, {"required": ["draft_ref"]}],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "id": {"description": "system: assigned by store_manager", "type": "string", "pattern": "^[A-Z]{2,6}-R[0-9]{3}$"},
+    "draft_ref": {"description": "agent: local reference inside one extraction, e.g. d1", "type": "string", "pattern": "^d[0-9]{1,3}$"},
+    "version": {"description": "system", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "status": {"enum": ["draft", "evidence_failed", "in_review", "approved", "approved_with_edits", "rejected", "superseded", "retired"]},
+    "name": {"type": "string", "minLength": 3, "maxLength": 80},
+    "type": {"enum": ["Workflow", "Calculation", "DataFiltering", "ControlGate", "Decision", "ExceptionRecovery", "Eligibility"]},
+    "statement": {"description": "agent: one or two plain-English sentences in business terms", "type": "string", "minLength": 10, "maxLength": 500},
+    "inputs": {"type": "array", "items": {"$ref": "#/$defs/field"}},
+    "outputs": {"type": "array", "items": {"$ref": "#/$defs/field"}},
+    "logic": {"$ref": "#/$defs/logic"},
+    "parameters": {"type": "array", "items": {"$ref": "#/$defs/parameter"}, "default": []},
+    "exceptions": {"type": "array", "items": {"$ref": "#/$defs/exception"}, "default": []},
+    "depends_on": {"description": "rule IDs or draft_refs whose outputs this rule uses", "type": "array", "items": {"type": "string", "pattern": "^([A-Z]{2,6}-R[0-9]{3}|d[0-9]{1,3})$"}, "uniqueItems": true},
+    "source": {"$ref": "#/$defs/source"},
+    "binding_key": {"description": "system: path::symbol::first 12 hex of span hash::first 8 hex of sha256 of the covered candidates' line offsets from source.lines.start (sorted, comma-joined)", "type": "string"},
+    "covers_candidates": {"description": "agent: AST candidate IDs this card explains", "type": "array", "items": {"type": "string", "pattern": "^.+:.+:[0-9]+$"}, "minItems": 1},
+    "test_vectors": {"type": "array", "items": {"$ref": "#/$defs/vector"}, "minItems": 3},
+    "evidence": {"description": "system: last evidence-check result", "type": "object"},
+    "provenance": {"$ref": "#/$defs/provenance"},
+    "review": {"$ref": "#/$defs/review"},
+    "history": {"description": "system", "type": "array", "items": {"type": "object"}},
+    "notes": {"type": "string", "maxLength": 2000}
+  },
+  "$defs": {
+    "field": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "term", "type"],
+      "properties": {
+        "name": {"description": "an adapter INPUTS/OUTPUTS name, a dependency output, or a new intermediate output", "type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "term": {"description": "business term", "type": "string"},
+        "type": {"enum": ["int", "float", "decimal", "str", "bool", "date", "list"]},
+        "unit": {"type": "string"},
+        "observable": {"description": "system: true when the adapter can observe this output", "type": "boolean"}
+      }
+    },
+    "logic": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["decision", "calculation", "classification", "invariant"]},
+        "applies_when": {"type": "string"},
+        "define": {"type": "object", "additionalProperties": {"type": "string"}},
+        "hit_policy": {"enum": ["first", "unique"]},
+        "rules": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["then"],
+            "properties": {
+              "when": {"type": "string"},
+              "otherwise": {"const": true},
+              "then": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}}
+            },
+            "oneOf": [{"required": ["when"]}, {"required": ["otherwise"]}]
+          }
+        },
+        "result": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}},
+        "holds": {"type": "string"},
+        "requires": {
+          "type": "array",
+          "items": {"type": "object", "additionalProperties": false, "required": ["expr", "enforced"],
+                    "properties": {"expr": {"type": "string"}, "enforced": {"type": "boolean"}}}
+        }
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"enum": ["decision", "classification"]}}}, "then": {"required": ["rules"]}},
+        {"if": {"properties": {"kind": {"const": "calculation"}}}, "then": {"required": ["result"]}},
+        {"if": {"properties": {"kind": {"const": "invariant"}}}, "then": {"required": ["holds"]}}
+      ]
+    },
+    "parameter": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "class", "value", "location"],
+      "properties": {
+        "name": {"type": "string"},
+        "class": {"enum": ["Threshold", "Tolerance", "LimitOrCap", "RateOrFactor", "CodeList", "RoutingTable", "TimeWindow", "Calendar", "Switch", "Mapping"]},
+        "value": {},
+        "unit": {"type": "string"},
+        "location": {"type": "object", "required": ["path", "line"], "properties": {"path": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}}
+      }
+    },
+    "exception": {
+      "type": "object", "additionalProperties": false,
+      "required": ["class", "situation", "handling"],
+      "properties": {
+        "class": {"enum": ["BusinessOverride", "EligibilityCarveOut", "DataException", "TemporalException", "VolumeOrLimit", "TechnicalFailure", "ManualIntervention", "RegulatoryCarveOut"]},
+        "situation": {"type": "string"},
+        "handling": {"description": "what the code does today", "type": "string"},
+        "sme_question": {"type": "string"}
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "symbol", "lines"],
+      "properties": {
+        "repo_key": {"description": "system", "type": "string"},
+        "commit": {"description": "system", "type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "path": {"type": "string"},
+        "symbol": {"description": "Class.method or function, as named in the facts file", "type": "string"},
+        "lines": {"type": "object", "additionalProperties": false, "required": ["start", "end"],
+                  "properties": {"start": {"type": "integer", "minimum": 1}, "end": {"type": "integer", "minimum": 1}}},
+        "span_hash": {"description": "system", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "language": {"description": "system", "type": "string"}
+      }
+    },
+    "vector": {
+      "type": "object", "additionalProperties": false,
+      "required": ["inputs"],
+      "properties": {
+        "inputs": {"description": "agent: adapter INPUTS names only", "type": "object"},
+        "purpose": {"description": "agent: which branch or boundary this exercises", "type": "string"},
+        "observed": {"description": "system: outputs from running the real code; never written by an agent", "type": ["object", "null"]},
+        "notation_result": {"description": "system", "type": ["object", "null"]},
+        "passed": {"description": "system", "type": ["boolean", "null"]}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "run_id": {"type": "string"}, "model": {"type": "string"}, "prompt_version": {"type": "string"},
+        "extracted_at": {"type": "string"}, "attempt": {"type": "integer"}
+      }
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "by": {"type": "string"}, "role": {"const": "sme"}, "at": {"type": "string"},
+        "action": {"enum": ["approve", "approve_with_edits", "reject"]},
+        "tags": {"type": "array", "items": {"enum": ["wrong_logic", "wrong_type", "missing_exception", "wrong_inputs_outputs", "wrong_lines", "unclear_statement", "not_a_rule", "split", "merge", "missed_rule", "other"]}},
+        "notes": {"type": "string"}
+      }
+    }
+  }
+}

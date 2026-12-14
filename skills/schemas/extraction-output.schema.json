@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fossils-studio.local/skills/schemas/extraction-output.schema.json",
+  "title": "Extractor agent output for one file",
+  "description": "This is the input_schema of the submit_extraction tool. When building the tool definition, inline rule-card.schema.json in place of the $ref (the API does not resolve external references).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["path", "cards", "dispositions"],
+  "properties": {
+    "path": {"type": "string"},
+    "cards": {"type": "array", "items": {"$ref": "rule-card.schema.json"}},
+    "dispositions": {
+      "description": "Exactly one entry for every candidate in the facts file. Nothing may be left out.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["candidate_id", "decision"],
+        "properties": {
+          "candidate_id": {"type": "string"},
+          "decision": {"enum": ["rule", "not_a_rule", "covered_by_frozen"]},
+          "card_ref": {"description": "draft_ref of the card that covers it (decision = rule)", "type": "string"},
+          "frozen_id": {"description": "approved rule ID that already covers it (decision = covered_by_frozen)", "type": "string"},
+          "reason": {"description": "required when decision = not_a_rule; one of the exclusion reasons in skills/rule-discovery.md", "type": "string"}
+        },
+        "allOf": [
+          {"if": {"properties": {"decision": {"const": "rule"}}}, "then": {"required": ["card_ref"]}},
+          {"if": {"properties": {"decision": {"const": "not_a_rule"}}}, "then": {"required": ["reason"]}},
+          {"if": {"properties": {"decision": {"const": "covered_by_frozen"}}}, "then": {"required": ["frozen_id"]}}
+        ]
+      }
+    },
+    "open_questions": {"type": "array", "items": {"type": "string"}}
+  }
+}

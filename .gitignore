@@ -1,0 +1,12 @@
+.env
+store/
+workspace/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+studio/web/dist/
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
