@@ -6,7 +6,7 @@ Read this file, `docs/CONTEXT.md` and `docs/ARCHITECTURE.md` before any change. 
 **Rules Hub** reads a code repository and produces **Rule Cards**: verified, machine-readable descriptions of the business rules hidden in the code. They are stored in one **Store**, reviewed by SMEs, and browsed and queried in **Fossils Studio**, one web UI with three logins (Runner, SME Reviewer, General).
 
 **Iteration 1 scope:** Loop A (extraction), the Rule Card schema, the Store, Fossils Studio (three logins) and the Explain agent.
-**Parked (don't implement):** Loop B / PR guard: `agents/guard-orchestrator.md`, `agents/alignment-agent.md`, `skills/alignment-rubric.md`, `skills/pr-report-template.md`, `scripts/impact_filter.py`, `scripts/deterministic_guard.py`. They exist only so the layout matches the agreed design.
+**Parked (don't implement):** Loop B / PR guard, kept under `parked/` with the same sub-layout: `parked/agents/guard-orchestrator.md`, `parked/agents/alignment-agent.md`, `parked/skills/alignment-rubric.md`, `parked/skills/pr-report-template.md`, `parked/scripts/impact_filter.py`, `parked/scripts/deterministic_guard.py`. They keep the agreed design on record; no code imports them and no prompt includes them.
 
 **One sample repo:** Gilded Rose, Python version (key `GR`), pinned in `config/repos.yaml`.
 
@@ -16,8 +16,6 @@ agents/                     LLM personas and orchestrator docs
   build-orchestrator.md     Loop A procedure (executed by scripts/build_run.py)
   extractor-agent.md        drafts Rule Cards
   explain-agent.md          cited Q&A over approved cards
-  guard-orchestrator.md     PARKED
-  alignment-agent.md        PARKED
 skills/                     reusable instructions and standards
   rule-card-schema.md       field guide   ── schemas/rule-card.schema.json, schemas/extraction-output.schema.json
   rule-discovery.md         (added) what counts as a rule; how big a card is
@@ -25,12 +23,9 @@ skills/                     reusable instructions and standards
   evidence-grounding.md     binding cards to lines, hashes, test vectors
   sme-feedback-loop.md      fixed tags; how rejected cards feed the next run
   citation-protocol.md      citation rules for Explain
-  alignment-rubric.md       PARKED
-  pr-report-template.md     PARKED
   examples/                 golden cards from OTHER domains
 scripts/                    deterministic Python
   snapshot_repo.py  extract_code_facts.py  check_evidence.py  store_manager.py
-  impact_filter.py  deterministic_guard.py                      PARKED
   notation.py                (added, PROVIDED: keep its behaviour)
   harness.py  build_run.py  llm_client.py  prompts.py  evaluate_run.py  behaviour.py
   settings.py  jsonio.py  schema_tools.py                       (added)
@@ -41,7 +36,8 @@ answer-keys/gilded-rose.yaml (added) evaluation only
 config/                     repos.yaml, users.yaml
 studio/api  studio/web      Fossils Studio (FastAPI + React/TypeScript)
 tests/                      pytest; tests/fixtures/llm for recorded LLM responses
-docs/                       CONTEXT, ARCHITECTURE, BUILD_PLAN, LOCAL_SETUP, DECISIONS
+docs/                       CONTEXT, ARCHITECTURE, BUILD_PLAN, LOCAL_SETUP, DECISIONS; history/ (kickoff prompt)
+parked/                     Loop B (PARKED): agents/, skills/, scripts/ as in the agreed design
 workspace/                  snapshots of the code under test (runtime, gitignored)
 ```
 

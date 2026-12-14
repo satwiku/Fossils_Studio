@@ -1,0 +1,35 @@
+{
+  "graph_version": "0.1",
+  "repo_key": "DRR",
+  "commit": "<sha of the legacy repo>",
+  "nodes": [
+    {"id": "job:PAYDLY01", "kind": "job", "path": "legacy/jcl/PAYDLY01.jcl", "lines": {"start": 1, "end": 30}},
+    {"id": "step:PAYDLY01.STEP020", "kind": "job_step", "path": "legacy/jcl/PAYDLY01.jcl", "lines": {"start": 14, "end": 22}},
+    {"id": "prog:PAYMAIN0", "kind": "program", "lang": "cobol", "path": "legacy/cobol/PAYMAIN0.cbl", "lines": {"start": 1, "end": 260}},
+    {"id": "prog:PAYRTE01", "kind": "program", "lang": "cobol", "path": "legacy/cobol/PAYRTE01.cbl", "lines": {"start": 1, "end": 320}},
+    {"id": "fd:PAYMAIN0.PAYREQ-FILE", "kind": "file_handle", "path": "legacy/cobol/PAYMAIN0.cbl", "lines": {"start": 30, "end": 34}},
+    {"id": "copy:PAYREQ", "kind": "copybook", "path": "legacy/copy/PAYREQ.cpy", "lines": {"start": 1, "end": 40}},
+    {"id": "copy:PAYLIMS", "kind": "copybook", "path": "legacy/copy/PAYLIMS.cpy", "lines": {"start": 1, "end": 15}},
+    {"id": "field:PAYREQ.PR-AMOUNT", "kind": "field", "path": "legacy/copy/PAYREQ.cpy", "lines": {"start": 12, "end": 12}, "pic": "S9(11)V99", "usage": "COMP-3"},
+    {"id": "field:PAYLIMS.LIM-SUPV-AMT", "kind": "field", "path": "legacy/copy/PAYLIMS.cpy", "lines": {"start": 7, "end": 7}, "pic": "9(9)V99"},
+    {"id": "ds:PAYMENT.REQUEST", "kind": "dataset", "org": "VSAM KSDS"},
+    {"id": "java:com.example.pay.RoutingService#route", "kind": "method", "lang": "java", "path": "legacy/java/src/main/java/com/example/pay/RoutingService.java", "lines": {"start": 40, "end": 92}},
+    {"id": "java:com.example.pay.PaymentRequest#amount", "kind": "field", "lang": "java", "path": "legacy/java/src/main/java/com/example/pay/PaymentRequest.java", "lines": {"start": 18, "end": 18}, "type": "BigDecimal"}
+  ],
+  "edges": [
+    {"from": "job:PAYDLY01", "to": "step:PAYDLY01.STEP020", "type": "contains", "resolved": true, "at": "PAYDLY01.jcl:14"},
+    {"from": "step:PAYDLY01.STEP020", "to": "prog:PAYMAIN0", "type": "runs", "resolved": true, "at": "PAYDLY01.jcl:14"},
+    {"from": "prog:PAYMAIN0", "to": "fd:PAYMAIN0.PAYREQ-FILE", "type": "declares", "resolved": true, "at": "PAYMAIN0.cbl:30"},
+    {"from": "fd:PAYMAIN0.PAYREQ-FILE", "to": "ds:PAYMENT.REQUEST", "type": "assigned_to", "via": "step:PAYDLY01.STEP020", "dd": "PAYREQ", "resolved": true, "resolved_by": "jcl", "at": "PAYDLY01.jcl:18"},
+    {"from": "fd:PAYMAIN0.PAYREQ-FILE", "to": "copy:PAYREQ", "type": "record_layout", "resolved": true, "at": "PAYMAIN0.cbl:33"},
+    {"from": "prog:PAYMAIN0", "to": "copy:PAYREQ", "type": "includes", "resolved": true, "at": "PAYMAIN0.cbl:33"},
+    {"from": "copy:PAYREQ", "to": "field:PAYREQ.PR-AMOUNT", "type": "defines", "resolved": true, "at": "PAYREQ.cpy:12"},
+    {"from": "copy:PAYLIMS", "to": "field:PAYLIMS.LIM-SUPV-AMT", "type": "defines", "resolved": true, "at": "PAYLIMS.cpy:7"},
+    {"from": "prog:PAYMAIN0", "to": "prog:PAYRTE01", "type": "calls", "resolved": true, "resolved_by": "parser", "at": "PAYMAIN0.cbl:88"},
+    {"from": "prog:PAYRTE01", "to": "copy:PAYLIMS", "type": "includes", "resolved": true, "at": "PAYRTE01.cbl:22"},
+    {"from": "prog:PAYRTE01", "to": "field:PAYREQ.PR-AMOUNT", "type": "reads", "resolved": true, "at": "PAYRTE01.cbl:215"},
+    {"from": "prog:PAYRTE01", "to": "field:PAYLIMS.LIM-SUPV-AMT", "type": "reads", "resolved": true, "at": "PAYRTE01.cbl:216"},
+    {"from": "prog:PAYRTE01", "to": null, "type": "calls", "resolved": false, "reason": "CALL WS-AUDIT-PGM: program name held in a variable", "at": "PAYRTE01.cbl:301"},
+    {"from": "java:com.example.pay.RoutingService#route", "to": "java:com.example.pay.PaymentRequest#amount", "type": "reads", "resolved": true, "at": "RoutingService.java:47"}
+  ]
+}

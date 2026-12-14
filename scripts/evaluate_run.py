@@ -36,6 +36,7 @@ from scripts import store_manager as sm
 from scripts.behaviour import (
     IDENTITY_THRESHOLD,
     BehaviourContext,
+    agreement,
     agreement_pairs,
     greedy_pairs,
     identity_matches,
@@ -359,6 +360,96 @@ def identity_d48(ra: Mapping[str, Any], rb: Mapping[str, Any], reg_a: Mapping[st
             "ids_kept": _rate(len(matches), len(cb)) if cb else 1.0,
             "matches": sorted(matches, key=lambda m: m["b"]),
             "new_cards": sorted(set(cb) - matched_b), "not_carried_over": sorted(set(ca) - matched_a)}
+
+
+# ── split and merge lineage (D50; measurement only, not wired into the Store) ──────────
+
+
+def _closure(reg: Mapping[str, Mapping[str, Any]], ref: str, refs: set[str]) -> set[str]:
+    """The card and every card of the same run it depends on, directly or not."""
+    out: set[str] = set()
+    todo = [ref]
+    while todo:
+        x = todo.pop()
+        if x not in out:
+            out.add(x)
+            todo += [d for d in reg[x].get("depends_on", []) if d in refs]
+    return out
+
+
+def _reproduces(tx: Mapping[tuple, Any], ty: Mapping[tuple, Any]) -> dict[str, Any] | None:
+    """Card x reproduces card y: they apply on the same inputs and agree on all of them (1.0)."""
+    if not ty or set(tx) != set(ty):
+        return None
+    s = agreement(tx, ty)
+    return s if s["agreement"] == 1.0 else None
+
+
+def _groups(reg_x: Mapping[str, Any], tx: Mapping[str, Mapping[tuple, Any]],
+            ty: Mapping[str, Mapping[tuple, Any]]) -> dict[str, dict[str, Any]]:
+    """For each card y: the smallest group of run X (a card x with its dependency closure) whose
+    card x reproduces y (ties: card ref)."""
+    refs_x = set(tx)
+    found: dict[str, dict[str, Any]] = {}
+    for y in sorted(ty):
+        best = None
+        for x in sorted(tx):
+            s = _reproduces(tx[x], ty[y])
+            if s:
+                group = _closure(reg_x, x, refs_x)
+                if best is None or len(group) < len(best["group"]):
+                    best = {"card": x, "group": sorted(group), "cases": s["cases"]}
+        if best:
+            found[y] = best
+    return found
+
+
+def lineage_from_tables(reg_a: Mapping[str, Mapping[str, Any]], ta: Mapping[str, Mapping[tuple, Any]],
+                        reg_b: Mapping[str, Mapping[str, Any]], tb: Mapping[str, Mapping[tuple, Any]]
+                        ) -> dict[str, Any]:
+    """D50 measurement between two sets of cards (value tables from scripts/behaviour.py).
+
+    - `b_from_a` / `a_from_b`: for each card, the group of the other run that reproduces it.
+    - A card is *accounted for* when some card of the other run reproduces it one to one.
+    - `merges`: a card of B reproduced by a group of A that holds cards of A nothing in B
+      reproduces (`absorbed`): B merged them into one card. `splits`: the same seen from A.
+    - `unexplained_a` / `unexplained_b`: cards neither reproduced nor absorbed."""
+    b_from_a, a_from_b = _groups(reg_a, ta, tb), _groups(reg_b, tb, ta)
+    accounted_a, accounted_b = set(a_from_b), set(b_from_a)
+    merges, splits = [], []
+    absorbed_a: set[str] = set()
+    absorbed_b: set[str] = set()
+    for y, g in sorted(b_from_a.items()):
+        extra = sorted(set(g["group"]) - accounted_a)
+        if extra:
+            absorbed_a |= set(extra)
+            merges.append({"into_b": y, "from_a": [g["card"], *extra], "cases": g["cases"]})
+    for x, g in sorted(a_from_b.items()):
+        extra = sorted(set(g["group"]) - accounted_b)
+        if extra:
+            absorbed_b |= set(extra)
+            splits.append({"a": x, "into_b": [g["card"], *extra], "cases": g["cases"]})
+    return {"b_from_a": b_from_a, "a_from_b": a_from_b, "merges": merges, "splits": splits,
+            "unexplained_a": sorted(set(ta) - accounted_a - absorbed_a),
+            "unexplained_b": sorted(set(tb) - accounted_b - absorbed_b)}
+
+
+def lineage(run_a: str, run_b: str, cfg: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """D50 measurement for two runs of one repo on one commit: which cards of one run, together
+    with the cards they depend on, reproduce a card of the other (agreement 1.0 on the inputs
+    where it applies). Reports only; nothing is written."""
+    ra, rb = sm.get_run(run_a), sm.get_run(run_b)
+    if ra["commit"] != rb["commit"]:
+        raise sm.StoreError(f"{run_a} and {run_b} are on different commits")
+    if cfg is None:
+        from scripts.snapshot_repo import repo_config
+        cfg = repo_config(ra["repo_key"])
+    bctx = BehaviourContext.for_repo(cfg, ra["commit"])
+    reg_a, reg_b = run_card_registry(ra), run_card_registry(rb)
+    ta = bctx.tables(reg_a, _run_refs(ra, reg_a))
+    tb = bctx.tables(reg_b, _run_refs(rb, reg_b))
+    return {"run_a": run_a, "run_b": run_b, "cases": len(bctx.cases),
+            **lineage_from_tables(reg_a, ta, reg_b, tb)}
 
 
 def sme_correction(repo_key: str, card_ids: list[str]) -> dict[str, Any]:

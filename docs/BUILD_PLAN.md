@@ -2,7 +2,7 @@
 
 How to use this file:
 1. Unzip this starter pack into the root of your Fossils Studio repo, open the repo in VS Code, and open the Claude Code panel.
-2. Paste the **Kickoff prompt** once. It's the same text as `PASTE_THIS_FIRST.md`.
+2. Paste the **Kickoff prompt** once. It's the same text as `docs/history/PASTE_THIS_FIRST.md`.
 3. Then paste one milestone prompt at a time. Review the diff and run the acceptance commands yourself. Commit (`git commit -m "M<n>: …"`) before starting the next milestone.
 4. If something drifts, paste: *"Re-read CLAUDE.md and docs/ARCHITECTURE.md, then check your last change against them."*
 
@@ -42,7 +42,7 @@ Rules for this whole project:
 - Follow CLAUDE.md. Where documents disagree, CLAUDE.md wins.
 - Work one milestone at a time, in the order in docs/BUILD_PLAN.md. After each milestone run its
   acceptance commands, show me the output, and stop for my review.
-- The files marked PARKED are Loop B. Leave them as they are.
+- The files marked PARKED are Loop B (now under `parked/`). Leave them as they are.
 - Never put anything from answer-keys/ into a prompt, skill, agent file or LLM fixture.
 
 In this first reply, don't write code. Reply with:
@@ -267,6 +267,7 @@ on GR batch 1 and show me run.json, coverage.md and three generated card section
 
 **Build: `scripts/build_run.py --repo GR --batch 1 [--mode normal|stability]` and `--resume <run_id>`**
 - Exactly the 12 steps in `agents/build-orchestrator.md`, in order, one file at a time in sorted order, with one retry per file for failing cards.
+  The one retry is shared: it is used for card schema errors, failing evidence gates and disposition problems alike, and the retry prompt carries all of them. Cards that still fail are saved with status `evidence_failed` and don't go to review.
 - Files with **zero candidates** skip the agent: no LLM call and no dispositions needed. Candidates settled in code (an `if __name__ == "__main__":` guard → `not_a_rule`, `test_or_fixture`) are disposed of before the agent and left out of its facts; a file with only settled candidates skips the agent too (DECISIONS D39).
 - On `HandoffPending`: save progress in `run.json` (status `waiting_for_handoff`, plus the request path), print the exact next step, and exit 0. `--resume` continues from the saved step and never redoes finished files.
 - Fill the system fields (commit, repo_key, language, span_hash from facts lines) before the evidence check.
@@ -319,6 +320,25 @@ python -m scripts.evaluate_run --repo GR --run GR-run-001
 python -m scripts.build_run --repo GR --batch 1 --mode stability   # twice
 python -m scripts.evaluate_run --repo GR --compare GR-run-002 GR-run-003
 ```
+
+**Results (2026-12-14)**
+
+**Status: calibration done (DECISIONS D53).** D49 is pending confirmation by runs 007 and 008.
+
+GR-run-001 (normal run, prompt `pv-041d67693d8b`) had 26 candidates, 8 cards, 100% coverage and 8/8 evidence on the first try. Its cards' predictions equal the real code on 660/660 inputs for both outputs.
+
+Runs 004, 005 and 006 are stability runs on one prompt (`pv-75d4ec5db1a0`: D45, D46, D47, D48). Run 005 was started by accident before 004 was resumed and is kept as a third sample. They were compared pairwise (004/005, 004/006, 005/006) on the 660 common inputs:
+
+| Exit criterion | Result |
+|---|---|
+| 660/660 prediction agreement between every pair | **pass**: 660/660 on `new_quality` and on `new_sell_in`, in all three pairs |
+| First-try evidence ≥ 7 of 8 | **pass**: 004 10/10, 005 8/8, 006 8/8 |
+| Same card count | **fail**: 004 made 10 cards, 005 and 006 made 8 each |
+| Every card matched by D48 identity | **fail**: 004 vs 005 and 004 vs 006 match all 8 cards of the 8-card run, but leave 004's d3 and d6 unmatched. 005 vs 006 matches 8/8 (4 by binding key, 4 by behaviour), and all 8 pairs agree at 1.0 |
+
+Each run's own predictions also equal the real code on 660/660 inputs.
+
+Both failures come from one cause: run 004 made cards for two intermediate values, a "past the sell-by date" flag and a "quality after the daily increase" partial result. Runs 005 and 006 compute those values inside their category cards. By behaviour, each category card of 005 and 006 equals one 004 card plus these intermediates, at agreement 1.0. D49 (`skills/rule-discovery.md` 1.2.0) makes intermediates `define`s, not cards. The split and merge measurement is `evaluate_run.lineage` (D50); it is not wired into the Store.
 
 ---
 
@@ -386,6 +406,8 @@ run. Prove it with the scenario below and show me the before/after.
 - `build_run` calls `store_manager.frozen_and_feedback(repo, path)` for each file and passes the result to the agent.
 - Candidates covered by frozen cards are pre-filled as `covered_by_frozen` before the agent call. The agent still sees them in the facts.
 - Redrafts keep their ID through binding key or `redraft_of`. Frozen card files must stay byte-identical.
+- Run batch 2 (`python/texttest_fixture.py`, a demo script) for GR for the first time: `python -m scripts.build_run --repo GR --batch 2`. Its candidates are expected to be settled or disposed of as `not_a_rule` (`test_or_fixture`), and the batch-1 cards must stay unchanged.
+- Also (DECISIONS D48, D50): IDs are matched by binding key, then by behaviour (D48, built in M5). Split and merge lineage (D50) is built here: a draft that equals a group of existing cards is linked as "merged from" or "split into", using `evaluate_run.lineage_from_tables` moved to `scripts/behaviour.py`.
 
 **Scenario (also an automated test with fake fixtures)**
 1. Run 1, then approve 2 cards, reject 1 tagged `wrong_logic` with notes, and flag one dismissed candidate as `missed_rule`.
@@ -428,6 +450,27 @@ Implement milestone M10 from docs/BUILD_PLAN.md.
 - Store the result in `store/generated/GR/policy-trace.md` and show it on the General login's rule pages.
 - Score it against `policy_trace` in the answer key, by `evaluate_run.py` only. The "Conjured items" clause should come out as NotImplemented.
 - Later, a second repo (for example the Theatrical Players kata) is added through `config/repos.yaml` with its own adapter and answer key, **without changing any skill or agent file**, to show that the approach generalises.
+
+---
+
+## Planned spikes (not scheduled as milestones)
+
+Design or exploration work. Each spike gets a decision in `docs/DECISIONS.md` before anything is built.
+
+**(a) GoRules JDM as the cards' executable format.** Find out whether a card's `logic` can be expressed as, or exported to, a GoRules JSON Decision Model and run by its engine. The result must match `scripts/notation.py` on the adapter's input grid (the D44 behaviour match). Output: a decision on whether JDM replaces the notation, is offered as an export, or is dropped.
+
+**(b) Next repo: unseen code, plus a Java extractor.** Run Loop A on a repository the model is unlikely to have seen, so the scores are no longer an upper bound (unlike GR, D53). Add a Java facts extractor based on tree-sitter, producing the same facts format as `extract_code_facts.py`. The skills and agent files don't change (CLAUDE.md rule 6).
+
+**(c) Legacy context layer (design only).** Design work, not built:
+- a system graph whose edges carry a resolved true/false value with a reason;
+- multiple sources per card, each keeping its own `commit` and `span_hash`;
+- a fixed list of evidence levels: `executed`, `harnessed`, `cited`;
+- `asserted_by` on governance fields;
+- a gate that every node a card cites exists in the graph.
+
+Murthy owns the schema (v0); how this proposal feeds into it is still to be agreed.
+
+Design material: [`docs/design/legacy-context/`](design/legacy-context/) (design note, example graph and card, prototype gate `check_graph_refs.py`). It is a proposal from the Dec 14 team review and is not implemented (DECISIONS D54). In the team plan, Murthy's Rule Card schema v0 is canonical, and this folder is input to it. The note suggests an order, smallest slice first.
 
 ---
 

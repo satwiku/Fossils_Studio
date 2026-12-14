@@ -30,19 +30,18 @@ What "done" looks like for iteration 1:
 ### Folder layout (Ram's layout, plus what's needed to run it)
 ```
 agents/       build-orchestrator.md · extractor-agent.md · explain-agent.md
-              guard-orchestrator.md · alignment-agent.md                     (PARKED: Loop B)
 skills/       rule-card-schema.md (+ schemas/*.json) · evidence-grounding.md · sme-feedback-loop.md
               citation-protocol.md · rule-discovery.md (added) · rule-notation.md (added)
-              alignment-rubric.md · pr-report-template.md                    (PARKED: Loop B)
               examples/ (golden cards from other domains)
 scripts/      snapshot_repo.py · extract_code_facts.py · check_evidence.py · store_manager.py
-              impact_filter.py · deterministic_guard.py                      (PARKED: Loop B)
               notation.py (provided) · harness.py · build_run.py · llm_client.py · prompts.py
-              evaluate_run.py · settings.py · jsonio.py · schema_tools.py    (added)
+              evaluate_run.py · behaviour.py · settings.py · jsonio.py · schema_tools.py (added)
 store/        cards/ · generated/ (Ram) · repos/ · reviews/ · runs/ (added); its own git repo
 adapters/     gilded_rose.py        answer-keys/  gilded-rose.yaml (evaluation only)
 config/       repos.yaml · users.yaml
 studio/       api/ (FastAPI) · web/ (React + TypeScript): Fossils Studio
+parked/       agents/ guard-orchestrator.md · alignment-agent.md; skills/ alignment-rubric.md ·
+              pr-report-template.md; scripts/ impact_filter.py · deterministic_guard.py  (PARKED: Loop B)
 tests/  docs/  workspace/ (snapshots, gitignored)
 ```
 Agents are the purple (judgment) nodes, scripts are the grey (deterministic) nodes, and skills are the shared rules that agents reference. `build-orchestrator.md` describes Loop A; `scripts/build_run.py` executes it in Python so that every run follows the same steps in the same order.

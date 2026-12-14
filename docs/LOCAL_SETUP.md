@@ -46,7 +46,7 @@ Windows PowerShell: `$env:SNAPSHOT_GR="workspace/sources/GildedRose-Refactoring-
 
 ## 5. Build with Claude Code (M0–M3 need no AI key at all)
 1. Open the repo in VS Code, then open the Claude Code panel.
-2. Paste the box from `PASTE_THIS_FIRST.md`. Read its reply.
+2. Paste the box from `docs/history/PASTE_THIS_FIRST.md`. Read its reply.
 3. Paste the M0 prompt from `docs/BUILD_PLAN.md`. When it stops: run the acceptance commands yourself, look at the diff, then `git commit -m "M0: ..."`.
 4. Repeat for M1, M2 and M3.
 

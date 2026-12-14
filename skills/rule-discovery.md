@@ -1,6 +1,6 @@
 ---
 id: skill-rule-discovery
-version: 1.1.0
+version: 1.2.0
 used_by: [agents/extractor-agent.md]
 ---
 
@@ -31,12 +31,14 @@ A **business rule** is logic that defines or constrains a business decision, cal
 The facts file lists every candidate (decision point, formula, constant, lookup). You must return exactly one disposition for each candidate ID: `rule` (with the `card_ref` that explains it), `not_a_rule` (with a reason above), or `covered_by_frozen` (with the approved rule ID). Missing dispositions fail the run.
 
 ## Granularity: one executable card per business decision
+Every value the code computes is one of three kinds, and each kind has one treatment: **outputs** are computed by cards, **classifications** get their own card, and **intermediates** are written inside the cards that use them. Why: an SME approves each card on its own, so a card must say something the business owns (what an output becomes, or which case applies) and be checkable without opening other cards. Outputs and classifications are fixed by the code, so cards drawn along them come out the same from run to run and keep their IDs. An intermediate means nothing outside the cards that use it. If it is sometimes a card and sometimes not, the card count and the IDs change while the logic stays the same, and an SME has to review logic that didn't change.
+
 1. **A card must be executable.** Given its inputs, and only within its `applies_when` scope, its logic fully determines every output it lists. If you can't write the logic so that it fully determines the output, the card is too small. Merge it with the code that finishes the job.
-2. **One card per decision per category.** When the code treats different kinds of thing differently (product types, customer segments, item categories), write one card per kind, each with an `applies_when`. Don't write one card per `if` statement.
-3. **Classification gets its own card.** If several rules depend on "which kind of thing is this", write a `classification` card that outputs the category, and make the other cards `depends_on` it.
-4. **Cross-cutting limits are separate `invariant` cards.** Floors, caps and "never more than / never less than" constraints that hold for many kinds are written once as invariants, even when the per-kind cards also respect them.
-5. **Don't split a formula across cards** unless an intermediate value has its own business name and is used elsewhere.
-6. **A change shared by several cases gets one card of its own.** When the same change to a value applies across several cases (the same step, adjustment or reset, whichever kind of thing it is), write it once as its own card, with an `applies_when` for the cases where it applies. Don't repeat it in each case's card. Why: a card's identity comes from the lines and candidates it covers. A shared change folded into several case cards makes those cards cover different candidates from one run to the next, so they get new IDs and an SME has to review logic that didn't change. A card of its own keeps a stable ID, and each case card stays stable too.
+2. **Outputs are computed by cards, one card per decision per case.** Every value in `vocabulary.outputs` is computed by cards. When the code treats different kinds of thing differently (product types, customer segments, item categories), write one card per kind, each with an `applies_when`. Don't write one card per `if` statement.
+3. **A change to an output that several cases share gets one card of its own.** When the same change to an output (the same step, adjustment or reset, whichever kind of thing it is) applies across several cases, write it once as its own card, with an `applies_when` for the cases where it applies. Don't repeat it in each case's card. This rule is about outputs only. A value shared by several cards that is not an output follows rule 4 if it is a classification, and rule 5 otherwise.
+4. **A classification gets its own `Decision` card.** A classification is a value the code branches on to choose which case applies: the value that other cards test in their `applies_when`. When several cards use it, write it once as a card of type `Decision` (logic kind `classification`) that outputs the value, and make the cards that use it `depends_on` it.
+5. **An intermediate is a `define`, not a card.** Any other value computed along the way, such as a flag, a threshold test or a partial result, is neither an output nor a classification. Don't make it a card. Write it as a `define` inside each card that uses it, even when several cards compute it the same way, and don't `depends_on` another card to get it.
+6. **Cross-cutting limits are separate `invariant` cards.** Floors, caps and "never more than / never less than" constraints that hold for many kinds are written once as invariants, even when the per-kind cards also respect them.
 
 ## Choosing the rule type (pick the first that fits)
 1. Rejects or blocks something, or enforces a limit or floor/cap → `ControlGate`

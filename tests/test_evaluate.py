@@ -171,3 +171,34 @@ def test_d48_frozen_cards_are_not_matched_by_behaviour(ty):
     mapping = sm.save_drafts(run, "src/shop.py", [draft], [], {"d1": {"passed": True}},
                              identity=identity)
     assert seen == [] and mapping == {"d1": "TY-R002"}  # no candidate left: a new card
+
+
+def test_lineage_finds_a_merge_and_the_matching_split():
+    """D50 measurement: an intermediate card in run A is folded into a card of run B."""
+    from scripts.behaviour import value_table
+    cases = [{"x": x, "kind": k} for x in range(6) for k in ("p", "q")]
+    kind = {"logic": {"kind": "classification", "hit_policy": "first",
+                      "rules": [{"when": "kind == 'p'", "then": {"cat": "'p'"}},
+                                {"otherwise": True, "then": {"cat": "'q'"}}]}}
+    flag = {"logic": {"kind": "calculation", "result": {"big": "x > 2"}}}
+    a = {"K": kind, "F": flag,
+         "C": {"depends_on": ["K", "F"],
+               "logic": {"kind": "calculation", "applies_when": "cat == 'p'",
+                         "result": {"y": "x * 2 if big else x"}}}}
+    b = {"k": kind,
+         "c": {"depends_on": ["k"],
+               "logic": {"kind": "calculation", "applies_when": "cat == 'p'", "define": {"big": "x > 2"},
+                         "result": {"y": "x * 2 if big else x"}}}}
+
+    def tables(reg):
+        return {r: value_table(reg, r, cases, [{}] * len(cases), ["y"]) for r in reg}
+
+    ab = evaluate_run.lineage_from_tables(a, tables(a), b, tables(b))
+    assert ab["merges"] == [{"into_b": "c", "from_a": ["C", "F"], "cases": 6}]
+    assert ab["b_from_a"]["k"] == {"card": "K", "group": ["K"], "cases": 12}
+    assert ab["splits"] == [] and ab["unexplained_a"] == ab["unexplained_b"] == []
+    ba = evaluate_run.lineage_from_tables(b, tables(b), a, tables(a))
+    assert ba["splits"] == [{"a": "c", "into_b": ["C", "F"], "cases": 6}] and ba["merges"] == []
+    b["c"]["logic"]["result"] = {"y": "x * 3 if big else x"}  # different logic: nothing reproduces it
+    diff = evaluate_run.lineage_from_tables(a, tables(a), b, tables(b))
+    assert diff["merges"] == [] and diff["unexplained_a"] == ["C", "F"] and diff["unexplained_b"] == ["c"]
