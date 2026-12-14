@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fossils-studio"
+version = "0.1.0"
+description = "Rules Hub: extract, verify, review and explain business rules hidden in code"
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema",
+    "pyyaml",
+    "anthropic",
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "httpx"]
+
+# Explicit packages: the repo root also holds adapters/, tests/, workspace/ (a cloned repo)
+# and store/, which setuptools' flat-layout discovery would otherwise refuse.
+[tool.setuptools.packages.find]
+include = ["scripts", "scripts.*", "studio", "studio.*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["workspace", "store", "studio/web"]
+
+[tool.ruff.lint]
+# Explicit rule set, so results don't change with the installed ruff version's defaults.
+select = ["E", "W", "F", "I", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Provided reference implementation: keep it byte-for-byte; don't restyle it.
+"scripts/notation.py" = ["UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

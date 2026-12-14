@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "draft_ref": "d5",
+  "status": "draft",
+  "name": "Withdrawals never go past the overdraft limit",
+  "type": "ControlGate",
+  "statement": "After any withdrawal, the account balance is never lower than minus the overdraft limit; a withdrawal that would go further leaves the balance unchanged.",
+  "inputs": [
+    {"name": "balance", "term": "Balance before the withdrawal", "type": "decimal", "unit": "USD"},
+    {"name": "amount", "term": "Requested withdrawal amount", "type": "decimal", "unit": "USD"}
+  ],
+  "outputs": [
+    {"name": "new_balance", "term": "Balance after the withdrawal", "type": "decimal", "unit": "USD"}
+  ],
+  "logic": {
+    "kind": "invariant",
+    "holds": "new_balance >= -overdraft_limit or new_balance == balance"
+  },
+  "parameters": [
+    {"name": "overdraft_limit", "class": "LimitOrCap", "value": 500, "unit": "USD", "location": {"path": "src/accounts/account.py", "line": 12}}
+  ],
+  "exceptions": [],
+  "depends_on": [],
+  "source": {"path": "src/accounts/account.py", "symbol": "Account.withdraw", "lines": {"start": 30, "end": 41}},
+  "covers_candidates": ["src/accounts/account.py:Account.withdraw:33"],
+  "test_vectors": [
+    {"inputs": {"balance": 100, "amount": 50}, "purpose": "normal withdrawal"},
+    {"inputs": {"balance": 100, "amount": 600}, "purpose": "exactly at the overdraft limit (boundary)"},
+    {"inputs": {"balance": 100, "amount": 601}, "purpose": "one over the limit -> refused"}
+  ],
+  "notes": "Illustrative. An invariant is checked against the real code's outputs on every test vector."
+}

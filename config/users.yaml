@@ -1,0 +1,5 @@
+# Mock users for Fossils Studio v0 (no passwords; real SSO comes later).
+users:
+  - {username: runner1, display: "Riya (Runner)", role: runner}
+  - {username: sme1, display: "Sam (SME Reviewer)", role: sme}
+  - {username: viewer1, display: "Gita (General)", role: general}

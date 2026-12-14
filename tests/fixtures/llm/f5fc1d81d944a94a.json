@@ -1,0 +1,1230 @@
+{
+  "key": "f5fc1d81d944a94a",
+  "model": "handoff",
+  "tool_input": {
+    "cards": [
+      {
+        "covers_candidates": [
+          "python/gilded_rose.py:GildedRose.update_quality:10",
+          "python/gilded_rose.py:GildedRose.update_quality:17",
+          "python/gilded_rose.py:GildedRose.update_quality:27",
+          "python/gilded_rose.py:GildedRose.update_quality:28"
+        ],
+        "depends_on": [],
+        "draft_ref": "d1",
+        "exceptions": [
+          {
+            "class": "DataException",
+            "handling": "names are compared exactly, so it is treated as a normal item",
+            "situation": "an item whose name only resembles a special name (for example a different concert's backstage pass, or 'Conjured Mana Cake')",
+            "sme_question": "Should other backstage passes or 'Conjured' items have their own handling? The code has none today."
+          }
+        ],
+        "inputs": [
+          {
+            "name": "item_name",
+            "term": "Item name",
+            "type": "str"
+          }
+        ],
+        "logic": {
+          "hit_policy": "first",
+          "kind": "classification",
+          "rules": [
+            {
+              "then": {
+                "item_category": "'aged_brie'"
+              },
+              "when": "item_name == 'Aged Brie'"
+            },
+            {
+              "then": {
+                "item_category": "'backstage_pass'"
+              },
+              "when": "item_name == 'Backstage passes to a TAFKAL80ETC concert'"
+            },
+            {
+              "then": {
+                "item_category": "'legendary'"
+              },
+              "when": "item_name == 'Sulfuras, Hand of Ragnaros'"
+            },
+            {
+              "otherwise": true,
+              "then": {
+                "item_category": "'normal'"
+              }
+            }
+          ]
+        },
+        "name": "Item category from item name",
+        "notes": "Classification only; item_category is an intermediate output used by the other cards and is not directly observable.",
+        "outputs": [
+          {
+            "name": "item_category",
+            "term": "Item category used by the daily update",
+            "type": "str"
+          }
+        ],
+        "parameters": [
+          {
+            "class": "CodeList",
+            "location": {
+              "line": 10,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "aged_brie_name",
+            "value": "Aged Brie"
+          },
+          {
+            "class": "CodeList",
+            "location": {
+              "line": 10,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "backstage_pass_name",
+            "value": "Backstage passes to a TAFKAL80ETC concert"
+          },
+          {
+            "class": "CodeList",
+            "location": {
+              "line": 12,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "legendary_item_name",
+            "value": "Sulfuras, Hand of Ragnaros"
+          }
+        ],
+        "schema_version": "1.0",
+        "source": {
+          "lines": {
+            "end": 28,
+            "start": 10
+          },
+          "path": "python/gilded_rose.py",
+          "symbol": "GildedRose.update_quality"
+        },
+        "statement": "Each item is put into a category by its exact name: 'Aged Brie', 'Backstage passes to a TAFKAL80ETC concert' and 'Sulfuras, Hand of Ragnaros' each get their own category; every other name is a normal item.",
+        "status": "draft",
+        "test_vectors": [
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 10,
+              "sell_in": 5
+            },
+            "purpose": "aged brie"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 5
+            },
+            "purpose": "backstage pass"
+          },
+          {
+            "inputs": {
+              "item_name": "Sulfuras, Hand of Ragnaros",
+              "quality": 80,
+              "sell_in": 5
+            },
+            "purpose": "legendary item"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 10,
+              "sell_in": 5
+            },
+            "purpose": "normal item"
+          },
+          {
+            "inputs": {
+              "item_name": "Conjured Mana Cake",
+              "quality": 10,
+              "sell_in": 5
+            },
+            "purpose": "conjured item is normal (exact name match)"
+          }
+        ],
+        "type": "Decision"
+      },
+      {
+        "covers_candidates": [
+          "python/gilded_rose.py:GildedRose.update_quality:24",
+          "python/gilded_rose.py:GildedRose.update_quality:25"
+        ],
+        "depends_on": [
+          "d1"
+        ],
+        "draft_ref": "d2",
+        "exceptions": [],
+        "inputs": [
+          {
+            "name": "sell_in",
+            "term": "Days left to sell the item (start of day)",
+            "type": "int",
+            "unit": "days"
+          }
+        ],
+        "logic": {
+          "hit_policy": "first",
+          "kind": "decision",
+          "rules": [
+            {
+              "then": {
+                "new_sell_in": "sell_in"
+              },
+              "when": "item_category == 'legendary'"
+            },
+            {
+              "otherwise": true,
+              "then": {
+                "new_sell_in": "sell_in - 1"
+              }
+            }
+          ]
+        },
+        "name": "Days left to sell goes down by one each day, except legendary items",
+        "outputs": [
+          {
+            "name": "new_sell_in",
+            "term": "Days left to sell (end of day)",
+            "type": "int",
+            "unit": "days"
+          }
+        ],
+        "parameters": [],
+        "schema_version": "1.0",
+        "source": {
+          "lines": {
+            "end": 25,
+            "start": 24
+          },
+          "path": "python/gilded_rose.py",
+          "symbol": "GildedRose.update_quality"
+        },
+        "statement": "At the end of each day every item has one day less left to sell, except 'Sulfuras, Hand of Ragnaros', whose days left never change.",
+        "status": "draft",
+        "test_vectors": [
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 10,
+              "sell_in": 5
+            },
+            "purpose": "normal item counts down"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 10,
+              "sell_in": 0
+            },
+            "purpose": "goes negative past sell date"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": -1
+            },
+            "purpose": "already negative keeps falling"
+          },
+          {
+            "inputs": {
+              "item_name": "Sulfuras, Hand of Ragnaros",
+              "quality": 80,
+              "sell_in": 0
+            },
+            "purpose": "legendary item unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "Sulfuras, Hand of Ragnaros",
+              "quality": 80,
+              "sell_in": -1
+            },
+            "purpose": "legendary item unchanged when negative"
+          }
+        ],
+        "type": "Calculation"
+      },
+      {
+        "covers_candidates": [
+          "python/gilded_rose.py:GildedRose.update_quality:13",
+          "python/gilded_rose.py:GildedRose.update_quality:26",
+          "python/gilded_rose.py:GildedRose.update_quality:31"
+        ],
+        "depends_on": [
+          "d1"
+        ],
+        "draft_ref": "d3",
+        "exceptions": [
+          {
+            "class": "DataException",
+            "handling": "left unchanged (not corrected to 0)",
+            "situation": "quality starts below 0",
+            "sme_question": "Should a negative starting quality be reset to 0?"
+          },
+          {
+            "class": "DataException",
+            "handling": "degrades normally from the higher value; no cap is applied",
+            "situation": "quality starts above 50",
+            "sme_question": "Should normal items above 50 be capped?"
+          }
+        ],
+        "inputs": [
+          {
+            "name": "quality",
+            "term": "Item quality (start of day)",
+            "type": "int",
+            "unit": "points"
+          },
+          {
+            "name": "sell_in",
+            "term": "Days left to sell the item (start of day)",
+            "type": "int",
+            "unit": "days"
+          }
+        ],
+        "logic": {
+          "applies_when": "item_category == 'normal'",
+          "define": {
+            "daily_drop": "2 if past_sell_date else 1",
+            "past_sell_date": "sell_in < 1"
+          },
+          "kind": "calculation",
+          "result": {
+            "new_quality": "quality if quality <= quality_floor else max(quality - daily_drop, quality_floor)"
+          }
+        },
+        "name": "Normal item quality drops by one a day, two once past the sell date",
+        "notes": "The code checks 'sell_in < 0' after it has already reduced sell_in by 1, so in terms of the starting value the extra drop applies when sell_in < 1 (sell_in <= 0).",
+        "outputs": [
+          {
+            "name": "new_quality",
+            "term": "Item quality (end of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "parameters": [
+          {
+            "class": "LimitOrCap",
+            "location": {
+              "line": 11,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "quality_floor",
+            "unit": "points",
+            "value": 0
+          }
+        ],
+        "schema_version": "1.0",
+        "source": {
+          "lines": {
+            "end": 31,
+            "start": 11
+          },
+          "path": "python/gilded_rose.py",
+          "symbol": "GildedRose.update_quality"
+        },
+        "statement": "A normal item loses 1 quality point per day, or 2 points per day once the sell date has passed, but quality is never taken below 0. An item that already has quality 0 or less is left unchanged.",
+        "status": "draft",
+        "test_vectors": [
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 10,
+              "sell_in": 5
+            },
+            "purpose": "before sell date -> drop 1"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 10,
+              "sell_in": 1
+            },
+            "purpose": "last day before sell date (boundary) -> drop 1"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 10,
+              "sell_in": 0
+            },
+            "purpose": "sell date reached (boundary) -> drop 2"
+          },
+          {
+            "inputs": {
+              "item_name": "Conjured Mana Cake",
+              "quality": 10,
+              "sell_in": -1
+            },
+            "purpose": "past sell date -> drop 2"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 1,
+              "sell_in": 0
+            },
+            "purpose": "drop 2 stopped at floor 0"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 1,
+              "sell_in": 5
+            },
+            "purpose": "drop 1 to floor 0"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 0,
+              "sell_in": 5
+            },
+            "purpose": "already at floor -> unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": -1,
+              "sell_in": -1
+            },
+            "purpose": "negative quality left alone"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 80,
+              "sell_in": 5
+            },
+            "purpose": "above 50, no cap -> 79"
+          }
+        ],
+        "type": "Calculation"
+      },
+      {
+        "covers_candidates": [
+          "python/gilded_rose.py:GildedRose.update_quality:16",
+          "python/gilded_rose.py:GildedRose.update_quality:26",
+          "python/gilded_rose.py:GildedRose.update_quality:36"
+        ],
+        "depends_on": [
+          "d1"
+        ],
+        "draft_ref": "d4",
+        "exceptions": [
+          {
+            "class": "DataException",
+            "handling": "left unchanged (not reduced to 50)",
+            "situation": "quality starts above 50"
+          },
+          {
+            "class": "DataException",
+            "handling": "increases normally from the negative value",
+            "situation": "quality starts below 0"
+          }
+        ],
+        "inputs": [
+          {
+            "name": "quality",
+            "term": "Item quality (start of day)",
+            "type": "int",
+            "unit": "points"
+          },
+          {
+            "name": "sell_in",
+            "term": "Days left to sell the item (start of day)",
+            "type": "int",
+            "unit": "days"
+          }
+        ],
+        "logic": {
+          "applies_when": "item_category == 'aged_brie'",
+          "define": {
+            "daily_gain": "2 if past_sell_date else 1",
+            "past_sell_date": "sell_in < 1"
+          },
+          "kind": "calculation",
+          "result": {
+            "new_quality": "quality if quality >= quality_cap else min(quality + daily_gain, quality_cap)"
+          }
+        },
+        "name": "Aged Brie gains quality each day, twice as fast past the sell date",
+        "notes": "The extra gain is checked after sell_in has been reduced by 1, so in starting values it applies when sell_in < 1.",
+        "outputs": [
+          {
+            "name": "new_quality",
+            "term": "Item quality (end of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "parameters": [
+          {
+            "class": "LimitOrCap",
+            "location": {
+              "line": 15,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "quality_cap",
+            "unit": "points",
+            "value": 50
+          }
+        ],
+        "schema_version": "1.0",
+        "source": {
+          "lines": {
+            "end": 36,
+            "start": 15
+          },
+          "path": "python/gilded_rose.py",
+          "symbol": "GildedRose.update_quality"
+        },
+        "statement": "Aged Brie gains 1 quality point per day, or 2 points per day once the sell date has passed, up to a maximum of 50. Brie already at 50 or above is left unchanged.",
+        "status": "draft",
+        "test_vectors": [
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 10,
+              "sell_in": 5
+            },
+            "purpose": "before sell date -> gain 1"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 10,
+              "sell_in": 1
+            },
+            "purpose": "last day before sell date (boundary) -> gain 1"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 10,
+              "sell_in": 0
+            },
+            "purpose": "sell date reached (boundary) -> gain 2"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 49,
+              "sell_in": 0
+            },
+            "purpose": "gain 2 stopped at cap 50"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 48,
+              "sell_in": -1
+            },
+            "purpose": "gain 2 reaching cap exactly"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 49,
+              "sell_in": 5
+            },
+            "purpose": "gain 1 reaching cap"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 50,
+              "sell_in": 5
+            },
+            "purpose": "at cap -> unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 51,
+              "sell_in": -2
+            },
+            "purpose": "above cap -> unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": -1,
+              "sell_in": -1
+            },
+            "purpose": "negative quality increases"
+          }
+        ],
+        "type": "Calculation"
+      },
+      {
+        "covers_candidates": [
+          "python/gilded_rose.py:GildedRose.update_quality:18",
+          "python/gilded_rose.py:GildedRose.update_quality:20",
+          "python/gilded_rose.py:GildedRose.update_quality:21",
+          "python/gilded_rose.py:GildedRose.update_quality:23",
+          "python/gilded_rose.py:GildedRose.update_quality:26",
+          "python/gilded_rose.py:GildedRose.update_quality:33"
+        ],
+        "depends_on": [
+          "d1"
+        ],
+        "draft_ref": "d5",
+        "exceptions": [
+          {
+            "class": "DataException",
+            "handling": "left unchanged (not reduced to 50)",
+            "situation": "quality starts above 50 before the concert"
+          },
+          {
+            "class": "TemporalException",
+            "handling": "quality is set to 0 whatever it was, including values above 50",
+            "situation": "concert date has passed (sell_in 0 or less at start of day)"
+          }
+        ],
+        "inputs": [
+          {
+            "name": "quality",
+            "term": "Item quality (start of day)",
+            "type": "int",
+            "unit": "points"
+          },
+          {
+            "name": "sell_in",
+            "term": "Days left to sell the item (start of day)",
+            "type": "int",
+            "unit": "days"
+          }
+        ],
+        "logic": {
+          "applies_when": "item_category == 'backstage_pass'",
+          "hit_policy": "first",
+          "kind": "decision",
+          "rules": [
+            {
+              "then": {
+                "new_quality": "0"
+              },
+              "when": "sell_in < 1"
+            },
+            {
+              "then": {
+                "new_quality": "quality"
+              },
+              "when": "quality >= quality_cap"
+            },
+            {
+              "then": {
+                "new_quality": "min(quality + 3, quality_cap)"
+              },
+              "when": "sell_in < five_day_threshold"
+            },
+            {
+              "then": {
+                "new_quality": "min(quality + 2, quality_cap)"
+              },
+              "when": "sell_in < ten_day_threshold"
+            },
+            {
+              "otherwise": true,
+              "then": {
+                "new_quality": "min(quality + 1, quality_cap)"
+              }
+            }
+          ]
+        },
+        "name": "Backstage pass quality rises as the concert nears, then drops to zero",
+        "notes": "Gain tiers use the starting sell_in (code checks sell_in < 11 and < 6 before the daily decrement). The drop to 0 is checked after the decrement (sell_in < 0), so in starting values it applies when sell_in < 1.",
+        "outputs": [
+          {
+            "name": "new_quality",
+            "term": "Item quality (end of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "parameters": [
+          {
+            "class": "LimitOrCap",
+            "location": {
+              "line": 15,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "quality_cap",
+            "unit": "points",
+            "value": 50
+          },
+          {
+            "class": "Threshold",
+            "location": {
+              "line": 18,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "ten_day_threshold",
+            "unit": "days",
+            "value": 11
+          },
+          {
+            "class": "Threshold",
+            "location": {
+              "line": 21,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "five_day_threshold",
+            "unit": "days",
+            "value": 6
+          }
+        ],
+        "schema_version": "1.0",
+        "source": {
+          "lines": {
+            "end": 33,
+            "start": 17
+          },
+          "path": "python/gilded_rose.py",
+          "symbol": "GildedRose.update_quality"
+        },
+        "statement": "A backstage pass gains 1 quality point per day, 2 points when 10 days or fewer are left, and 3 points when 5 days or fewer are left, up to a maximum of 50. Once the concert date has passed its quality drops to 0.",
+        "status": "draft",
+        "test_vectors": [
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 12
+            },
+            "purpose": "far from concert -> gain 1"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 11
+            },
+            "purpose": "11 days (boundary) -> gain 1"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 10
+            },
+            "purpose": "10 days (boundary) -> gain 2"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 6
+            },
+            "purpose": "6 days (boundary) -> gain 2"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 5
+            },
+            "purpose": "5 days (boundary) -> gain 3"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 1
+            },
+            "purpose": "last day before concert -> gain 3"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 0
+            },
+            "purpose": "concert passed (boundary) -> 0"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 80,
+              "sell_in": -1
+            },
+            "purpose": "concert passed, high quality -> 0"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 49,
+              "sell_in": 5
+            },
+            "purpose": "gain 3 stopped at cap"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 48,
+              "sell_in": 10
+            },
+            "purpose": "gain 2 reaching cap exactly"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 50,
+              "sell_in": 15
+            },
+            "purpose": "at cap -> unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 51,
+              "sell_in": 7
+            },
+            "purpose": "above cap -> unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": -1,
+              "sell_in": 2
+            },
+            "purpose": "negative quality gains 3"
+          }
+        ],
+        "type": "Calculation"
+      },
+      {
+        "covers_candidates": [
+          "python/gilded_rose.py:GildedRose.update_quality:12",
+          "python/gilded_rose.py:GildedRose.update_quality:30"
+        ],
+        "depends_on": [
+          "d1"
+        ],
+        "draft_ref": "d6",
+        "exceptions": [
+          {
+            "class": "DataException",
+            "handling": "kept as given; the code does not check or set the value",
+            "situation": "the legendary item has a quality other than 80",
+            "sme_question": "Should the legendary item's quality be fixed at a particular value (for example 80)?"
+          }
+        ],
+        "inputs": [
+          {
+            "name": "quality",
+            "term": "Item quality (start of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "logic": {
+          "applies_when": "item_category == 'legendary'",
+          "kind": "calculation",
+          "result": {
+            "new_quality": "quality"
+          }
+        },
+        "name": "Legendary item quality never changes",
+        "outputs": [
+          {
+            "name": "new_quality",
+            "term": "Item quality (end of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "parameters": [],
+        "schema_version": "1.0",
+        "source": {
+          "lines": {
+            "end": 30,
+            "start": 12
+          },
+          "path": "python/gilded_rose.py",
+          "symbol": "GildedRose.update_quality"
+        },
+        "statement": "'Sulfuras, Hand of Ragnaros' is exempt from quality changes: its quality stays the same every day, before and after the sell date.",
+        "status": "draft",
+        "test_vectors": [
+          {
+            "inputs": {
+              "item_name": "Sulfuras, Hand of Ragnaros",
+              "quality": 80,
+              "sell_in": 5
+            },
+            "purpose": "before sell date -> unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "Sulfuras, Hand of Ragnaros",
+              "quality": 80,
+              "sell_in": -1
+            },
+            "purpose": "past sell date -> unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "Sulfuras, Hand of Ragnaros",
+              "quality": 10,
+              "sell_in": 0
+            },
+            "purpose": "unusual quality, at sell date -> unchanged"
+          },
+          {
+            "inputs": {
+              "item_name": "Sulfuras, Hand of Ragnaros",
+              "quality": 0,
+              "sell_in": 0
+            },
+            "purpose": "zero quality -> unchanged"
+          }
+        ],
+        "type": "Eligibility"
+      },
+      {
+        "covers_candidates": [
+          "python/gilded_rose.py:GildedRose.update_quality:15",
+          "python/gilded_rose.py:GildedRose.update_quality:19",
+          "python/gilded_rose.py:GildedRose.update_quality:22",
+          "python/gilded_rose.py:GildedRose.update_quality:35"
+        ],
+        "depends_on": [],
+        "draft_ref": "d7",
+        "exceptions": [
+          {
+            "class": "DataException",
+            "handling": "quality is not cut back to 50; it is only never increased",
+            "situation": "an item starts above 50 (for example the legendary item at 80)"
+          }
+        ],
+        "inputs": [
+          {
+            "name": "quality",
+            "term": "Item quality (start of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "logic": {
+          "holds": "new_quality <= max(quality, quality_cap)",
+          "kind": "invariant"
+        },
+        "name": "Daily update never raises quality above 50",
+        "outputs": [
+          {
+            "name": "new_quality",
+            "term": "Item quality (end of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "parameters": [
+          {
+            "class": "LimitOrCap",
+            "location": {
+              "line": 15,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "quality_cap",
+            "unit": "points",
+            "value": 50
+          }
+        ],
+        "schema_version": "1.0",
+        "source": {
+          "lines": {
+            "end": 35,
+            "start": 15
+          },
+          "path": "python/gilded_rose.py",
+          "symbol": "GildedRose.update_quality"
+        },
+        "statement": "The daily update never raises an item's quality above 50. Items that already start above 50 are not raised further.",
+        "status": "draft",
+        "test_vectors": [
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 49,
+              "sell_in": 0
+            },
+            "purpose": "brie at cap boundary"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 48,
+              "sell_in": 5
+            },
+            "purpose": "backstage triple gain capped"
+          },
+          {
+            "inputs": {
+              "item_name": "Aged Brie",
+              "quality": 50,
+              "sell_in": 5
+            },
+            "purpose": "already at cap"
+          },
+          {
+            "inputs": {
+              "item_name": "Sulfuras, Hand of Ragnaros",
+              "quality": 80,
+              "sell_in": 5
+            },
+            "purpose": "legendary above cap kept"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 51,
+              "sell_in": 10
+            },
+            "purpose": "backstage above cap not raised"
+          }
+        ],
+        "type": "ControlGate"
+      },
+      {
+        "covers_candidates": [
+          "python/gilded_rose.py:GildedRose.update_quality:11",
+          "python/gilded_rose.py:GildedRose.update_quality:29"
+        ],
+        "depends_on": [],
+        "draft_ref": "d8",
+        "exceptions": [
+          {
+            "class": "DataException",
+            "handling": "quality is left as it is, not raised to 0",
+            "situation": "a normal item starts with negative quality"
+          }
+        ],
+        "inputs": [
+          {
+            "name": "quality",
+            "term": "Item quality (start of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "logic": {
+          "holds": "new_quality >= min(quality, quality_floor)",
+          "kind": "invariant"
+        },
+        "name": "Daily update never lowers quality below 0",
+        "outputs": [
+          {
+            "name": "new_quality",
+            "term": "Item quality (end of day)",
+            "type": "int",
+            "unit": "points"
+          }
+        ],
+        "parameters": [
+          {
+            "class": "LimitOrCap",
+            "location": {
+              "line": 11,
+              "path": "python/gilded_rose.py"
+            },
+            "name": "quality_floor",
+            "unit": "points",
+            "value": 0
+          }
+        ],
+        "schema_version": "1.0",
+        "source": {
+          "lines": {
+            "end": 29,
+            "start": 11
+          },
+          "path": "python/gilded_rose.py",
+          "symbol": "GildedRose.update_quality"
+        },
+        "statement": "The daily update never lowers an item's quality below 0. Items that already start below 0 are not lowered further.",
+        "status": "draft",
+        "test_vectors": [
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 1,
+              "sell_in": 0
+            },
+            "purpose": "double drop stopped at 0"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 0,
+              "sell_in": 5
+            },
+            "purpose": "already at 0"
+          },
+          {
+            "inputs": {
+              "item_name": "Conjured Mana Cake",
+              "quality": -1,
+              "sell_in": -1
+            },
+            "purpose": "negative start kept"
+          },
+          {
+            "inputs": {
+              "item_name": "+5 Dexterity Vest",
+              "quality": 2,
+              "sell_in": -2
+            },
+            "purpose": "double drop reaching 0 exactly"
+          },
+          {
+            "inputs": {
+              "item_name": "Backstage passes to a TAFKAL80ETC concert",
+              "quality": 10,
+              "sell_in": 0
+            },
+            "purpose": "backstage reset to 0"
+          }
+        ],
+        "type": "ControlGate"
+      }
+    ],
+    "dispositions": [
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:10",
+        "card_ref": "d1",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:11",
+        "card_ref": "d8",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:12",
+        "card_ref": "d6",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:13",
+        "card_ref": "d3",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:15",
+        "card_ref": "d7",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:16",
+        "card_ref": "d4",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:17",
+        "card_ref": "d1",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:18",
+        "card_ref": "d5",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:19",
+        "card_ref": "d7",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:20",
+        "card_ref": "d5",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:21",
+        "card_ref": "d5",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:22",
+        "card_ref": "d7",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:23",
+        "card_ref": "d5",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:24",
+        "card_ref": "d2",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:25",
+        "card_ref": "d2",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:26",
+        "card_ref": "d3",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:27",
+        "card_ref": "d1",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:28",
+        "card_ref": "d1",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:29",
+        "card_ref": "d8",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:30",
+        "card_ref": "d6",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:31",
+        "card_ref": "d3",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:33",
+        "card_ref": "d5",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:35",
+        "card_ref": "d7",
+        "decision": "rule"
+      },
+      {
+        "candidate_id": "python/gilded_rose.py:GildedRose.update_quality:36",
+        "card_ref": "d4",
+        "decision": "rule"
+      }
+    ],
+    "open_questions": [
+      "'Conjured Mana Cake' appears in the input domain but the code gives it no special handling; it is treated as a normal item. Is that intended?",
+      "Starting quality outside 0..50 (negative, or above 50 for non-legendary items) is not corrected by the code. Should such inputs be rejected or normalised?"
+    ],
+    "path": "python/gilded_rose.py"
+  },
+  "tool_name": "submit_extraction"
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "id": "IVC-R010",
+  "version": "1.0.0",
+  "status": "approved",
+  "name": "Terminal value (Gordon growth), discounted",
+  "type": "Calculation",
+  "statement": "Today's value of all free cash flow after the projection years, assuming it grows forever at the terminal growth rate.",
+  "inputs": [
+    {"name": "final_year_fcf", "term": "Projected free cash flow in the final year", "type": "float", "unit": "USD"},
+    {"name": "final_discount_factor", "term": "Discount factor for the final year", "type": "float"},
+    {"name": "required_return", "term": "Required annual return", "type": "float", "unit": "decimal (0.10 = 10%)"},
+    {"name": "terminal_growth", "term": "Terminal growth rate", "type": "float", "unit": "decimal"}
+  ],
+  "outputs": [
+    {"name": "pv_terminal_value", "term": "Present value of the terminal value", "type": "float", "unit": "USD", "observable": true}
+  ],
+  "logic": {
+    "kind": "calculation",
+    "define": {"terminal_value": "final_year_fcf * (1 + terminal_growth) / (required_return - terminal_growth)"},
+    "result": {"pv_terminal_value": "terminal_value / final_discount_factor"},
+    "requires": [{"expr": "required_return > terminal_growth", "enforced": false}]
+  },
+  "parameters": [],
+  "exceptions": [
+    {"class": "DataException", "situation": "required return equals terminal growth",
+     "handling": "division by zero gives infinity; only a numpy warning, no error",
+     "sme_question": "Should these inputs be rejected?"},
+    {"class": "DataException", "situation": "required return below terminal growth",
+     "handling": "returns a negative value silently"}
+  ],
+  "depends_on": ["IVC-R007", "IVC-R008"],
+  "source": {
+    "repo_key": "IVC",
+    "commit": "3c0dd4cb79e5a1ff329f2a4574d1ef9f339f1afe",
+    "path": "src/provider.py",
+    "symbol": "dcf",
+    "lines": {"start": 166, "end": 168},
+    "span_hash": "sha256:d7a32621e5a9ab89a9f391b5be5bc3587dd4d3f2aa5e5f324ba92f65ccb91941",
+    "language": "python"
+  },
+  "binding_key": "src/provider.py::dcf::d7a32621e5a9::17f8af97",
+  "covers_candidates": ["src/provider.py:dcf:167", "src/provider.py:dcf:168"],
+  "test_vectors": [
+    {"inputs": {"final_year_fcf": 322102000, "final_discount_factor": 1.61051, "required_return": 0.10, "terminal_growth": 0.03},
+     "purpose": "typical case", "observed": {"pv_terminal_value": 2942857142.857142}, "passed": true},
+    {"inputs": {"final_year_fcf": 100000000, "final_discount_factor": 1.5, "required_return": 0.08, "terminal_growth": 0.02},
+     "purpose": "lower rates", "observed": {"pv_terminal_value": 1133333333.333333}, "passed": true},
+    {"inputs": {"final_year_fcf": 50000000, "final_discount_factor": 1.973823, "required_return": 0.12, "terminal_growth": 0.025},
+     "purpose": "higher rate, small FCF", "observed": {"pv_terminal_value": 273314113.884845}, "passed": true}
+  ],
+  "provenance": {"run_id": "IVC-run-002", "model": "claude-sonnet-5-5", "prompt_version": "pv-3f2a9c1d0b7e", "extracted_at": "2026-12-08T10:00:00Z", "attempt": 1},
+  "review": {"by": "sme1", "role": "sme", "at": "2026-12-08T11:00:00Z", "action": "approve", "tags": [], "notes": ""}
+}

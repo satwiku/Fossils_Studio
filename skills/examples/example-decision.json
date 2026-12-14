@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "draft_ref": "d3",
+  "status": "draft",
+  "name": "Hold order when exposure exceeds credit limit",
+  "type": "ControlGate",
+  "statement": "An order is put on credit hold when the customer's exposure plus the order value is above the credit limit plus the tolerance, unless the customer is on the override list.",
+  "inputs": [
+    {"name": "exposure_amt", "term": "Customer total exposure", "type": "decimal", "unit": "USD"},
+    {"name": "order_value", "term": "Order value", "type": "decimal", "unit": "USD"},
+    {"name": "credit_limit", "term": "Approved credit limit", "type": "decimal", "unit": "USD"},
+    {"name": "on_override_list", "term": "Customer is on the credit override list", "type": "bool"}
+  ],
+  "outputs": [
+    {"name": "hold_flag", "term": "Credit hold indicator", "type": "str"},
+    {"name": "reason_code", "term": "Hold reason code", "type": "str"}
+  ],
+  "logic": {
+    "kind": "decision",
+    "hit_policy": "first",
+    "define": {"limit_with_tolerance": "credit_limit * (1 + tolerance_pct / 100)"},
+    "rules": [
+      {"when": "exposure_amt + order_value > limit_with_tolerance and not on_override_list",
+       "then": {"hold_flag": "'HOLD'", "reason_code": "'CR07'"}},
+      {"otherwise": true, "then": {"hold_flag": "'RELEASE'", "reason_code": "None"}}
+    ]
+  },
+  "parameters": [
+    {"name": "tolerance_pct", "class": "Tolerance", "value": 5, "unit": "percent", "location": {"path": "src/main/java/com/example/CreditCheckService.java", "line": 97}}
+  ],
+  "exceptions": [
+    {"class": "BusinessOverride", "situation": "customer is on the override list", "handling": "the check is skipped and the order is released"}
+  ],
+  "depends_on": [],
+  "source": {"path": "src/main/java/com/example/CreditCheckService.java", "symbol": "CreditCheckService.validateLimit", "lines": {"start": 88, "end": 121}},
+  "covers_candidates": ["src/main/java/com/example/CreditCheckService.java:CreditCheckService.validateLimit:97"],
+  "test_vectors": [
+    {"inputs": {"exposure_amt": 1000000, "order_value": 100000, "credit_limit": 1000000, "on_override_list": false}, "purpose": "over limit plus tolerance -> HOLD"},
+    {"inputs": {"exposure_amt": 1000000, "order_value": 50000, "credit_limit": 1000000, "on_override_list": false}, "purpose": "exactly at limit plus tolerance -> RELEASE (boundary)"},
+    {"inputs": {"exposure_amt": 1000000, "order_value": 100000, "credit_limit": 1000000, "on_override_list": true}, "purpose": "override list -> RELEASE"}
+  ],
+  "notes": "Illustrative example from the Rules Hub design document. Shows a draft as the agent writes it: no id, version, span_hash or observed values; scripts add those."
+}

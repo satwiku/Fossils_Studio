@@ -1,0 +1,16 @@
+# Repositories the Runner can analyse. Add more through Fossils Studio (Runner login) or here.
+repos:
+  - key: GR
+    name: Gilded Rose (Python)
+    url: https://github.com/emilybache/GildedRose-Refactoring-Kata.git
+    commit: d6407909c73b2ba61bfa7568af0d9bdce1902fd5
+    scope_paths: [python]          # only these folders are analysed
+    include: ["**/*.py"]
+    batch_size: 5
+    adapter: adapters/gilded_rose.py
+    answer_key: answer-keys/gilded-rose.yaml      # evaluation only; never sent to an agent
+    policy_docs: [GildedRoseRequirements.md]      # used in the stretch milestone (policy trace)
+    evaluation_note: >-                            # printed with every evaluation of this repo
+      Gilded Rose is a well-known public refactoring kata that the model has very probably seen
+      in training. These scores are an upper bound, not a measure of how the extractor does on
+      unseen code.
