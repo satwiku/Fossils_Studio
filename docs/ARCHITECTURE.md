@@ -2,7 +2,17 @@
 
 **Status:** v0 for discussion · **Scope:** Loop A (extraction), the Store, Fossils Studio, Explain · **Out of scope:** Loop B (PR guard), rules engines, Phases 2–3
 
-![Iteration 1 architecture](architecture-iteration1.png)
+> **One exception:** the disbursement routing flow on branch `disbursement_flow` uses a rules engine (GoRules ZEN). See [`docs/disbursement/PLAN.md`](disbursement/PLAN.md) and DECISIONS D55.
+
+![Architecture v1: the extraction pipeline and the disbursement decision service](architecture-v1.png)
+
+*v1, Dec 22, 2026: the extraction pipeline (left), the disbursement decision service (right), and where they meet at DF5. Source: [`architecture-v1.svg`](architecture-v1.svg).*
+
+<details><summary>Original v0 design picture (Dec 9, 2026, iteration 1 only)</summary>
+
+![Iteration 1 architecture, v0](architecture-iteration1.png)
+
+</details>
 
 ---
 
@@ -27,7 +37,7 @@ What "done" looks like for iteration 1:
 - **In scope:** 6 Python files, sorted by path, batch size 5. Batch 1 holds `gilded_rose.py` (all the business logic) and four test files. Batch 2 holds `texttest_fixture.py` (a demo).
 - **Adapter and answer key:** both are hand-written. The answer key was checked by running every answer-key rule against the real code on all 660 combinations of sample inputs (`tests/test_answer_keys.py`), with zero mismatches.
 
-### Folder layout (Ram's layout, plus what's needed to run it)
+### Folder layout (the Product lead's layout, plus what's needed to run it)
 ```
 agents/       build-orchestrator.md · extractor-agent.md · explain-agent.md
 skills/       rule-card-schema.md (+ schemas/*.json) · evidence-grounding.md · sme-feedback-loop.md
@@ -36,8 +46,8 @@ skills/       rule-card-schema.md (+ schemas/*.json) · evidence-grounding.md ·
 scripts/      snapshot_repo.py · extract_code_facts.py · check_evidence.py · store_manager.py
               notation.py (provided) · harness.py · build_run.py · llm_client.py · prompts.py
               evaluate_run.py · behaviour.py · settings.py · jsonio.py · schema_tools.py (added)
-store/        cards/ · generated/ (Ram) · repos/ · reviews/ · runs/ (added); its own git repo
-adapters/     gilded_rose.py        answer-keys/  gilded-rose.yaml (evaluation only)
+store/        cards/ · generated/ (Product lead) · repos/ · reviews/ · runs/ (added); its own git repo
+adapters/     gilded_rose.py        answer-keys/  gilded-rose.yaml · disbursement-golden.json (evaluation only)
 config/       repos.yaml · users.yaml
 studio/       api/ (FastAPI) · web/ (React + TypeScript): Fossils Studio
 parked/       agents/ guard-orchestrator.md · alignment-agent.md; skills/ alignment-rubric.md ·
@@ -281,6 +291,8 @@ One web app, three logins (mock login in v0, chosen from `config/users.yaml`; re
 | **General** | read approved rules, ask questions | Catalog (search, filters) · Rule page · Dependency graph · Ask (cited answers) |
 
 ### API (FastAPI, all under `/api`, bearer token from mock login)
+
+> **Disbursement flow (branch `disbursement_flow`):** the API built so far is under `/api/v1` (D62). Sign-in there is `POST /api/v1/auth/login` (a 24-hour JWT for a mock user), `GET /api/v1/auth/me` and `POST /api/v1/auth/refresh`; `GET /api/v1/auth/login` lists the users for the sign-in screen (D65). The UI is in `studio/web` (D67).
 
 | Method and path | Role | Purpose |
 |---|---|---|

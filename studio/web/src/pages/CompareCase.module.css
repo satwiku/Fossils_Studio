@@ -1,0 +1,148 @@
+.page {
+  display: grid;
+  gap: 1.3rem;
+}
+
+.topNav {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 650;
+}
+
+.topNav a {
+  text-decoration: none;
+}
+
+.prevNext {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.head {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.caseId {
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
+  background: #eef1f4;
+  border: 1.5px solid #d3d9e1;
+}
+
+.verdictDiffers {
+  background: var(--diff-bg);
+  border-color: var(--diff-border);
+  color: var(--diff-ink);
+}
+
+.mockNote {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.side {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.3rem 1.5rem;
+}
+
+.side h2 small {
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--ink-faint);
+  margin-left: 0.3rem;
+}
+
+.answers {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: 8rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+}
+
+.answerDiff {
+  background: var(--diff-bg);
+  border-color: var(--diff-border);
+}
+
+.answerLabel {
+  color: var(--ink-faint);
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+
+.answerValue {
+  font-size: 1.1rem;
+}
+
+.bigCode {
+  font-size: 1.3rem;
+}
+
+.diffTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 800;
+  color: var(--diff-ink);
+  white-space: nowrap;
+}
+
+.sideNote {
+  margin-top: 0.75rem;
+  color: var(--ink-faint);
+  font-size: 0.9rem;
+}
+
+.explanation {
+  font-size: 1.15rem;
+  line-height: 1.6;
+  max-width: 70rem;
+}
+
+.hint {
+  color: var(--ink-faint);
+  font-weight: 600;
+}
+
+.tableNote {
+  margin-top: 0.8rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 900px) {
+  .sides {
+    grid-template-columns: 1fr;
+  }
+}

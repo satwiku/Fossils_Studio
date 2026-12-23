@@ -10,7 +10,7 @@ Everything runs on your machine. You don't need an API key until you decide you 
 | VS Code + the Claude Code extension, signed in | open the Claude Code panel | now |
 | Node.js 20+ and npm | `node --version` | M7 (the UI) |
 
-If this is a work laptop, confirm with Ram that Claude Code and a public GitHub repo are allowed on it.
+If this is a work laptop, confirm with the Product lead or your manager that Claude Code and a public GitHub repo are allowed on it.
 
 ## 1. Put the pack in your repo
 ```

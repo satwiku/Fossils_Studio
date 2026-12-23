@@ -1,0 +1,145 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  border-radius: 999px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--route-color);
+  background: var(--route-bg);
+  border: 1.5px solid var(--route-border);
+}
+
+.sm {
+  font-size: 0.85rem;
+  padding: 0.12em 0.6em 0.12em 0.45em;
+}
+
+.md {
+  font-size: 0.98rem;
+  padding: 0.2em 0.8em 0.2em 0.55em;
+}
+
+.lg {
+  font-size: 1.45rem;
+  padding: 0.3em 1em 0.3em 0.7em;
+  border-width: 2px;
+}
+
+.unknown {
+  color: var(--ink-soft);
+  background: #eef0f3;
+  border-color: var(--line-strong);
+}
+
+.reason {
+  white-space: nowrap;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-weight: 650;
+  font-size: 0.95em;
+  letter-spacing: 0.01em;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 0.15em 0.6em 0.15em 0.45em;
+  white-space: nowrap;
+  border: 1.5px solid transparent;
+}
+
+.same {
+  color: var(--ink-soft);
+  background: #eef1f4;
+  border-color: #d3d9e1;
+}
+
+.different {
+  color: var(--diff-ink);
+  background: var(--diff-bg);
+  border-color: var(--diff-border);
+}
+
+.pass {
+  color: var(--pass);
+  background: var(--pass-bg);
+  border-color: #86c9a0;
+}
+
+.fail {
+  color: var(--fail);
+  background: var(--fail-bg);
+  border-color: #eb9f97;
+}
+
+.mock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-size: 0.95rem;
+  color: #fff;
+  padding: 0.3em 0.8em;
+  border-radius: 6px;
+  background: repeating-linear-gradient(-45deg, #1f2a37 0 10px, #36465a 10px 20px);
+  border: 2px solid #1f2a37;
+  white-space: nowrap;
+}
+
+.notice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  border: 1.5px solid;
+}
+
+.noticeIcon {
+  flex: none;
+  margin-top: 0.15em;
+}
+
+.info {
+  background: #eef3fc;
+  border-color: #b7c9ee;
+  color: #1c3c78;
+}
+
+.warn {
+  background: #fff8db;
+  border-color: #e5c65a;
+  color: #4d3800;
+}
+
+.error {
+  background: var(--fail-bg);
+  border-color: #eb9f97;
+  color: var(--fail);
+}
+
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.4rem 1.5rem;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.loading {
+  color: var(--ink-soft);
+  padding: 2rem 0;
+}

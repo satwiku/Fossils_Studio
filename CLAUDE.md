@@ -5,12 +5,12 @@ Read this file, `docs/CONTEXT.md` and `docs/ARCHITECTURE.md` before any change. 
 ## What we are building
 **Rules Hub** reads a code repository and produces **Rule Cards**: verified, machine-readable descriptions of the business rules hidden in the code. They are stored in one **Store**, reviewed by SMEs, and browsed and queried in **Fossils Studio**, one web UI with three logins (Runner, SME Reviewer, General).
 
-**Iteration 1 scope:** Loop A (extraction), the Rule Card schema, the Store, Fossils Studio (three logins) and the Explain agent.
+**Iteration 1 scope:** Loop A (extraction), the Rule Card schema, the Store, Fossils Studio (three logins) and the Explain agent. **One exception, on branch `disbursement_flow`:** the disbursement routing flow (a GoRules rule model, a Python decision engine, then API and UI), planned in `docs/disbursement/PLAN.md` as milestones DF1–DF6 (DECISIONS D55). It doesn't change the extraction pipeline, skills or agents.
 **Parked (don't implement):** Loop B / PR guard, kept under `parked/` with the same sub-layout: `parked/agents/guard-orchestrator.md`, `parked/agents/alignment-agent.md`, `parked/skills/alignment-rubric.md`, `parked/skills/pr-report-template.md`, `parked/scripts/impact_filter.py`, `parked/scripts/deterministic_guard.py`. They keep the agreed design on record; no code imports them and no prompt includes them.
 
 **One sample repo:** Gilded Rose, Python version (key `GR`), pinned in `config/repos.yaml`.
 
-## Folder layout (Ram's layout + the additions needed to run it)
+## Folder layout (the Product lead's layout + the additions needed to run it)
 ```
 agents/                     LLM personas and orchestrator docs
   build-orchestrator.md     Loop A procedure (executed by scripts/build_run.py)
@@ -30,13 +30,14 @@ scripts/                    deterministic Python
   harness.py  build_run.py  llm_client.py  prompts.py  evaluate_run.py  behaviour.py
   settings.py  jsonio.py  schema_tools.py                       (added)
 store/                      single source of truth; created at runtime; its own git repo; gitignored here
-  cards/  generated/        (Ram)       repos/  reviews/  runs/   (added)
+  cards/  generated/        (Product lead) repos/  reviews/  runs/   (added)
 adapters/gilded_rose.py     (added) the only code that calls the code under test
-answer-keys/gilded-rose.yaml (added) evaluation only
+answer-keys/gilded-rose.yaml (added) evaluation only; disbursement-golden.json: the Business SME's golden tests (D68)
 config/                     repos.yaml, users.yaml
+decision/                   (disbursement flow) models/ the GoRules rule model (JDM); golden/ boundary_tests.yaml (ours; the Business SME's golden tests are in answer-keys/); compare/ legacy results (MOCK until DF5)
 studio/api  studio/web      Fossils Studio (FastAPI + React/TypeScript)
 tests/                      pytest; tests/fixtures/llm for recorded LLM responses
-docs/                       CONTEXT, ARCHITECTURE, BUILD_PLAN, LOCAL_SETUP, DECISIONS; history/ (kickoff prompt)
+docs/                       CONTEXT, ARCHITECTURE, BUILD_PLAN, LOCAL_SETUP, DECISIONS; history/ (kickoff prompt); disbursement/ (procedure, PLAN, GoRules findings)
 parked/                     Loop B (PARKED): agents/, skills/, scripts/ as in the agreed design
 workspace/                  snapshots of the code under test (runtime, gitignored)
 ```
@@ -46,15 +47,16 @@ workspace/                  snapshots of the code under test (runtime, gitignore
 2. **`scripts/store_manager.py` is the only writer to `store/`.** Every write is atomic (temp file + rename) and takes `store/.lock`. Card and review writes make one git commit each inside `store/`, naming the operation, card IDs, user and role. Run artifacts (facts, LLM logs, extraction, evidence) are written without a commit of their own and are included in that file's `save_drafts` commit or in the `finish_run` commit.
 3. **Approved Rule Cards in `store/cards/` are the single source of truth.** `store/generated/` is rebuilt from them and is never edited by hand.
 4. **An agent never writes** IDs, versions, hashes, commits, observed outputs or test results.
-5. **`answer-keys/` is read only by `scripts/evaluate_run.py` and by `tests/`.** Tests never reach an agent. Never put it, or anything derived from it, into a prompt, skill, agent file or LLM fixture.
+5. **`answer-keys/` is read only by `scripts/evaluate_run.py`, `scripts/decision_tests.py` (the disbursement golden tests, D68) and by `tests/`.** Tests never reach an agent. Never put it, or anything derived from it, into a prompt, skill, agent file or LLM fixture.
 6. **Skills and agent files stay domain-neutral.** No Gilded Rose names, items or rule content in `skills/` or `agents/`.
 7. **Code under test runs only through `adapters/gilded_rose.py`,** in a subprocess with a 20-second timeout, from `workspace/snapshots/GR/<commit>/`.
 8. **Deterministic order:** sorted paths and candidates, stable JSON (`sort_keys=True`, 2-space indent, trailing newline), temperature 0 only where the model supports it (models that reject sampling parameters get none, and `tool_choice` `auto` instead of a forced tool; DECISIONS D33), seeded sampling (`random.Random(0)`).
 9. **Network:** only `git clone` of the configured repo and the LLM provider. Local mode (`LLM_PROVIDER=handoff`) needs no network after the clone.
 10. **Secrets** come from `.env` (see `.env.example`). Never log or commit them.
+11. **Never write team members' personal names in the repo.** Use the role labels in `docs/disbursement/PLAN.md` ("Roles"). `tests/test_no_personal_names.py` checks it (D69).
 
 ## Tech and conventions
-- Python 3.11+: `jsonschema`, `pyyaml`, `anthropic`, `fastapi`, `uvicorn`, `pydantic`, `python-dotenv`; dev: `pytest`, `ruff`, `httpx`. Prefer the standard library (`ast`, `hashlib`, `sqlite3`, `subprocess`).
+- Python 3.11+: `jsonschema`, `pyyaml`, `anthropic`, `fastapi`, `uvicorn`, `pydantic`, `python-dotenv`, `zen-engine==2.1.8` (disbursement flow only); dev: `pytest`, `ruff`, `httpx`. Prefer the standard library (`ast`, `hashlib`, `sqlite3`, `subprocess`).
 - Type hints on public functions. Every script is also a CLI: `python -m scripts.<name> --help`.
 - `ruff check .` and `pytest -q` pass at the end of every milestone.
 - LLM access only through `scripts/llm_client.py` (`LLM_PROVIDER=handoff|anthropic|fake`). **`handoff` is the default (local, no API key):** requests are written to `HANDOFF_DIR` and answered in a separate Claude Code window (see `docs/LOCAL_SETUP.md`). Tests use `fake` and never need network or a key.
@@ -82,8 +84,23 @@ LLM_PROVIDER=fake pytest -q tests/test_build_run.py  # Loop A offline on a tiny 
 python -m scripts.evaluate_run --repo GR --run GR-run-001        # metrics table; writes runs/<id>/metrics.json
 python -m scripts.build_run --repo GR --batch 1 --mode stability  # stability run (writes no cards)
 python -m scripts.evaluate_run --repo GR --compare GR-run-002 GR-run-003   # stability between two runs
-uvicorn studio.api.main:app --reload             # API on :8000
-cd studio/web && npm install && npm run dev       # UI on :5173
+python -m scripts.decision_engine --case '{...}'   # disbursement routing (DF1): route, reason code, row, explanation; --json; exit 2 on a request error
+python -m scripts.disbursement_assumptions         # assumptions A1-A7 as JSON
+pytest -q tests/test_decision_engine.py tests/test_disbursement_assumptions.py tests/test_routing_reference.py   # DF1
+python -m scripts.decision_tests                  # disbursement boundary (ours) + golden tests (the Business SME's, answer-keys/disbursement-golden.json); summary; --json
+python -m scripts.decision_compare                # legacy (MOCK until DF5) vs engine, case by case (--json)
+python -m scripts.decision_audit --tail 5          # last decisions in workspace/audit/decisions.jsonl (demo-only)
+pytest -q tests/test_model_mutations.py             # DF1 mutations
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # put it in .env as STUDIO_JWT_SECRET (sign-in, DF3)
+python -m studio.api.main                         # API on 127.0.0.1:8000 (OpenAPI at /docs); --reload for development
+uvicorn studio.api.main:app --host 127.0.0.1 --port 8000 --reload   # the same, through uvicorn
+TOKEN=$(curl -s -X POST 127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -d '{"username":"runner1"}' | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+curl -s -X POST 127.0.0.1:8000/api/v1/decisions/disbursement-routing/evaluate -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{...}'
+cd studio/web && npm install && npm run dev       # UI on http://localhost:5173 (start the API first; /api is passed on to it)
+cd studio/web && npm run build                    # type-check + production build (studio/web/dist)
+cd studio/web && npx playwright install chromium  # once: the browser for the end-to-end tests
+cd studio/web && npm run test:e2e                 # Playwright: own API :8765 + built UI :4174; screenshots in workspace/screenshots/
+pytest -q tests/test_api_auth.py tests/test_api_disbursement.py   # DF3 sign-in, DF2 API
 ```
 
 ## How to work

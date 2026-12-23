@@ -1,0 +1,107 @@
+/* Global styles. Sized for a shared screen: large type, strong contrast, plenty of space. */
+:root {
+  --ink: #17202b;
+  --ink-soft: #4a5668;
+  --ink-faint: #6b7686;
+  --line: #d9dee6;
+  --line-strong: #b9c1cd;
+  --paper: #ffffff;
+  --canvas: #f3f5f8;
+  --brand: #1f2a37;
+  --accent: #2557c7;
+  --focus: #2557c7;
+
+  /* Differences between the legacy system and the rules engine: a highlighter, never a route colour. */
+  --diff-bg: #fff1a6;
+  --diff-border: #c08f00;
+  --diff-ink: #4d3800;
+
+  --pass: #13603a;
+  --pass-bg: #e2f3e8;
+  --fail: #9f1f17;
+  --fail-bg: #fce6e4;
+
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+
+  font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 360px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+}
+
+h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+code,
+.mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

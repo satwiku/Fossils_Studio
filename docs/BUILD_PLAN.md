@@ -468,9 +468,9 @@ Design or exploration work. Each spike gets a decision in `docs/DECISIONS.md` be
 - `asserted_by` on governance fields;
 - a gate that every node a card cites exists in the graph.
 
-Murthy owns the schema (v0); how this proposal feeds into it is still to be agreed.
+The Extraction engineer owns the schema (v0); how this proposal feeds into it is still to be agreed.
 
-Design material: [`docs/design/legacy-context/`](design/legacy-context/) (design note, example graph and card, prototype gate `check_graph_refs.py`). It is a proposal from the Dec 14 team review and is not implemented (DECISIONS D54). In the team plan, Murthy's Rule Card schema v0 is canonical, and this folder is input to it. The note suggests an order, smallest slice first.
+Design material: [`docs/design/legacy-context/`](design/legacy-context/) (design note, example graph and card, prototype gate `check_graph_refs.py`). It is a proposal from the Dec 14 team review and is not implemented (DECISIONS D54). In the team plan, the Extraction engineer's Rule Card schema v0 is canonical, and this folder is input to it. The note suggests an order, smallest slice first.
 
 ---
 

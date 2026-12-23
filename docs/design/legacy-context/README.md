@@ -5,7 +5,7 @@ and gates are unchanged. These files came out of a team review on Dec 14, 2026, 
 v1.0 captures one rule's logic and proof but not legacy-system context: how files, programs, copybooks,
 datasets and jobs connect.
 
-**Schema ownership:** in the team plan, Murthy owns the Rule Card schema (v0), and his v0 is canonical
+**Schema ownership:** in the team plan, the Extraction engineer owns the Rule Card schema (v0), and that v0 is canonical
 for the team demo. This folder is input to it, not a competing schema.
 
 ## Files

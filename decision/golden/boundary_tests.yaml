@@ -1,0 +1,281 @@
+# OUR OWN TESTS, NOT GOLDEN. Boundary and edge cases for DISB-ROUTE-001 v0.1, written by the
+# Fossils team from the procedure and assumptions A1-A7 (scripts/disbursement_assumptions.py).
+# They never replace the Business SME's golden tests (answer-keys/disbursement-golden.json, D68). Synthetic data only.
+#
+# Format (ours; the golden file has the Business SME's own format, mapped by scripts/decision_tests.py, D68):
+#   base:   a complete request; each case starts from it
+#   cases:  id, title, inputs (fields set over base), remove (fields left out), expect:
+#             route, reason_code, matched_row            a routed decision
+#             data_problems: [fields]                    with HLD-DATA: the fields reported
+#             request_error: [fields]                    a request error instead of a decision
+source: fossils-team
+golden: false
+procedure: {id: DISB-ROUTE-001, version: "0.1"}
+
+base:
+  request_id: SYN-BASE
+  business_date: "2026-12-18"
+  amount: "5000.00"
+  same_day_prior_amount_to_payee: "0.00"
+  payee_type: first_party
+  payee_age_days: 365
+  contact_change_on_record: false
+  days_since_contact_change: null
+  account_restricted: false
+  exploitation_concern: false
+  method: ach
+
+cases:
+  # --- the clean base request
+  - id: B-001
+    title: Base request, no contact change on record, goes straight through
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+
+  # --- row 6 threshold: third party, wire, old payee
+  - id: B-010
+    title: Third-party wire 9,999.99 is under the row 6 threshold
+    inputs: {amount: "9999.99", payee_type: third_party, method: wire}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-011
+    title: Third-party wire exactly 10,000.00 meets row 6 (inclusive)
+    inputs: {amount: "10000.00", payee_type: third_party, method: wire}
+    expect: {route: CALLBACK, reason_code: CBK-3P-WIRE, matched_row: 6}
+  - id: B-012
+    title: First-party wire of 10,000.00 does not meet row 6
+    inputs: {amount: "10000.00", method: wire}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+
+  # --- row 4 threshold: third party, new payee
+  - id: B-020
+    title: New third-party payee, 49,999.99 by ACH, is under the row 4 threshold
+    inputs: {amount: "49999.99", payee_type: third_party, payee_age_days: 10}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-021
+    title: New third-party payee, exactly 50,000.00, meets row 4 (inclusive)
+    inputs: {amount: "50000.00", payee_type: third_party, payee_age_days: 10}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-NEWPAYEE, matched_row: 4}
+  - id: B-022
+    title: New third-party payee, 49,999.99 by wire, passes row 4 and stops at row 6
+    inputs: {amount: "49999.99", payee_type: third_party, payee_age_days: 10, method: wire}
+    expect: {route: CALLBACK, reason_code: CBK-3P-WIRE, matched_row: 6}
+
+  # --- row 3 threshold
+  - id: B-030
+    title: 249,999.99 is under the row 3 threshold
+    inputs: {amount: "249999.99"}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-031
+    title: Exactly 250,000.00 meets row 3 (inclusive)
+    inputs: {amount: "250000.00"}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-LARGE, matched_row: 3}
+
+  # --- payee age (row 4, "under 30" is exclusive)
+  - id: B-040
+    title: Third-party payee added 29 days ago, 60,000.00, meets row 4
+    inputs: {amount: "60000.00", payee_type: third_party, payee_age_days: 29}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-NEWPAYEE, matched_row: 4}
+  - id: B-041
+    title: Third-party payee added exactly 30 days ago does not meet row 4
+    inputs: {amount: "60000.00", payee_type: third_party, payee_age_days: 30}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-042
+    title: One-time third-party payee (age 0), 60,000.00, meets row 4
+    inputs: {amount: "60000.00", payee_type: third_party, payee_age_days: 0}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-NEWPAYEE, matched_row: 4}
+  - id: B-043
+    title: First-party payee added today, 60,000.00, does not meet row 4
+    inputs: {amount: "60000.00", payee_age_days: 0}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+
+  # --- contact change (row 5, "15 or fewer" is inclusive)
+  - id: B-050
+    title: Contact change 15 days ago meets row 5
+    inputs: {contact_change_on_record: true, days_since_contact_change: 15}
+    expect: {route: CALLBACK, reason_code: CBK-CONTACT, matched_row: 5}
+  - id: B-051
+    title: Contact change 16 days ago does not meet row 5
+    inputs: {contact_change_on_record: true, days_since_contact_change: 16}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-052
+    title: No contact change on record, so row 5 does not apply
+    inputs: {contact_change_on_record: false, days_since_contact_change: null}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-053
+    title: Contact change today (0 days) meets row 5
+    inputs: {contact_change_on_record: true, days_since_contact_change: 0}
+    expect: {route: CALLBACK, reason_code: CBK-CONTACT, matched_row: 5}
+
+  # --- row order: the first matching row wins
+  - id: B-060
+    title: The procedure's own example, 300,000.00 with a phone change last week, stops at row 3
+    inputs: {amount: "300000.00", contact_change_on_record: true, days_since_contact_change: 6}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-LARGE, matched_row: 3}
+  - id: B-061
+    title: Restricted account with an exploitation concern stops at row 1
+    inputs: {account_restricted: true, exploitation_concern: true}
+    expect: {route: HOLD, reason_code: HLD-RESTRICT, matched_row: 1}
+  - id: B-062
+    title: Exploitation concern alone gives row 2
+    inputs: {exploitation_concern: true}
+    expect: {route: HOLD, reason_code: HLD-EXPLOIT, matched_row: 2}
+  - id: B-063
+    title: Exploitation concern on 300,000.00 stops at row 2, before row 3
+    inputs: {exploitation_concern: true, amount: "300000.00"}
+    expect: {route: HOLD, reason_code: HLD-EXPLOIT, matched_row: 2}
+  - id: B-064
+    title: New third-party payee with a recent contact change stops at row 4, before row 5
+    inputs: {amount: "60000.00", payee_type: third_party, payee_age_days: 5,
+             contact_change_on_record: true, days_since_contact_change: 3}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-NEWPAYEE, matched_row: 4}
+  - id: B-065
+    title: Recent contact change on a third-party wire stops at row 5, before row 6
+    inputs: {amount: "20000.00", payee_type: third_party, method: wire,
+             contact_change_on_record: true, days_since_contact_change: 3}
+    expect: {route: CALLBACK, reason_code: CBK-CONTACT, matched_row: 5}
+
+  # --- split requests (A3: combined amount for thresholds, current request's method)
+  - id: B-070
+    title: Split pair 30,000.00 + 20,000.00 to a new third-party payee crosses 50,000.00
+    inputs: {amount: "30000.00", same_day_prior_amount_to_payee: "20000.00",
+             payee_type: third_party, payee_age_days: 10}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-NEWPAYEE, matched_row: 4}
+  - id: B-071
+    title: Split pair 30,000.00 + 19,999.99 stays under 50,000.00
+    inputs: {amount: "30000.00", same_day_prior_amount_to_payee: "19999.99",
+             payee_type: third_party, payee_age_days: 10}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-072
+    title: Split 6,000.00 wire after a 6,000.00 request earlier today meets row 6 (current method wire)
+    inputs: {amount: "6000.00", same_day_prior_amount_to_payee: "6000.00", payee_type: third_party,
+             method: wire}
+    expect: {route: CALLBACK, reason_code: CBK-3P-WIRE, matched_row: 6}
+  - id: B-073
+    title: Split 6,000.00 ACH after a 6,000.00 wire earlier today does not meet row 6 (current method ACH)
+    inputs: {amount: "6000.00", same_day_prior_amount_to_payee: "6000.00", payee_type: third_party}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-074
+    title: Split pair 200,000.00 + 50,000.00 meets row 3
+    inputs: {amount: "200000.00", same_day_prior_amount_to_payee: "50000.00"}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-LARGE, matched_row: 3}
+
+  # --- each missing fact gives HLD-DATA (A1, A2)
+  - {id: B-080, title: Missing amount, remove: [amount],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-081, title: Missing same-day prior amount, remove: [same_day_prior_amount_to_payee],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+              data_problems: [same_day_prior_amount_to_payee]}}
+  - {id: B-082, title: Missing payee type, remove: [payee_type],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [payee_type]}}
+  - {id: B-083, title: Missing payee age, remove: [payee_age_days],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [payee_age_days]}}
+  - {id: B-084, title: Missing contact-change flag, remove: [contact_change_on_record],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+              data_problems: [contact_change_on_record]}}
+  - {id: B-085, title: Missing days since contact change, remove: [days_since_contact_change],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+              data_problems: [days_since_contact_change]}}
+  - {id: B-086, title: Missing account restriction, remove: [account_restricted],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [account_restricted]}}
+  - {id: B-087, title: Missing exploitation concern, remove: [exploitation_concern],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+              data_problems: [exploitation_concern]}}
+  - {id: B-088, title: Missing method, remove: [method],
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [method]}}
+  - {id: B-089, title: Amount sent as null, inputs: {amount: null},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - id: B-090
+    title: Restricted account with a missing amount is HLD-DATA, not HLD-RESTRICT (A1)
+    inputs: {account_restricted: true}
+    remove: [amount]
+    expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}
+  - id: B-091
+    title: Several problems are all reported
+    inputs: {method: Wire, payee_age_days: -1}
+    remove: [amount]
+    expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+             data_problems: [amount, payee_age_days, method]}
+
+  # --- amount format (A5): up to 2 decimals, normalised; nothing else
+  - id: B-100
+    title: Amount "50000" (no decimals) is read as 50,000.00 and meets row 4
+    inputs: {amount: "50000", payee_type: third_party, payee_age_days: 10}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-NEWPAYEE, matched_row: 4}
+  - id: B-101
+    title: Amount "49999.9" is read as 49,999.90, under row 4
+    inputs: {amount: "49999.9", payee_type: third_party, payee_age_days: 10}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+  - id: B-102
+    title: Amount "50000.5" is read as 50,000.50 and meets row 4
+    inputs: {amount: "50000.5", payee_type: third_party, payee_age_days: 10}
+    expect: {route: SUPERVISOR_APPROVAL, reason_code: SUP-NEWPAYEE, matched_row: 4}
+  - {id: B-103, title: Exponent, inputs: {amount: "5e4"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-104, title: Thousands comma, inputs: {amount: "50,000.00"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-105, title: Plus sign, inputs: {amount: "+5000.00"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-106, title: "Leading minus is read, then fails more than 0.00", inputs: {amount: "-5000.00"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-107, title: Zero amount, inputs: {amount: "0.00"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-108, title: Three decimals, inputs: {amount: "5000.001"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-109, title: Surrounding space, inputs: {amount: " 5000.00"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-110, title: Trailing point, inputs: {amount: "5000."},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-111, title: "Amount sent as a JSON number, not a string", inputs: {amount: 5000},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-112, title: Empty amount, inputs: {amount: ""},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [amount]}}
+  - {id: B-113, title: Negative prior amount, inputs: {same_day_prior_amount_to_payee: "-1.00"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+              data_problems: [same_day_prior_amount_to_payee]}}
+  - id: B-114
+    title: Prior amount "0" means none
+    inputs: {same_day_prior_amount_to_payee: "0"}
+    expect: {route: STRAIGHT_THROUGH, reason_code: STP, matched_row: 7}
+
+  # --- payee type, method, days, yes/no (A4, A5)
+  - {id: B-120, title: Unknown payee type is HLD-DATA (not assumed third party), inputs: {payee_type: trust},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [payee_type]}}
+  - {id: B-121, title: Payee type in the wrong case, inputs: {payee_type: Third_Party},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [payee_type]}}
+  - {id: B-122, title: Method in the wrong case, inputs: {method: Wire},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [method]}}
+  - {id: B-123, title: Unknown method, inputs: {method: crypto},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [method]}}
+  - {id: B-124, title: Negative payee age, inputs: {payee_age_days: -1},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [payee_age_days]}}
+  - {id: B-125, title: Payee age as a string, inputs: {payee_age_days: "3"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [payee_age_days]}}
+  - {id: B-126, title: Payee age with a fraction, inputs: {payee_age_days: 3.0},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [payee_age_days]}}
+  - {id: B-127, title: Payee age as a date (A4), inputs: {payee_age_days: "2026-12-01"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [payee_age_days]}}
+  - {id: B-128, title: Restriction written as "yes", inputs: {account_restricted: "yes"},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check, data_problems: [account_restricted]}}
+  - {id: B-129, title: Exploitation concern written as 1, inputs: {exploitation_concern: 1},
+     expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+              data_problems: [exploitation_concern]}}
+  - id: B-130
+    title: Contact change on record but no days (A2)
+    inputs: {contact_change_on_record: true, days_since_contact_change: null}
+    expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+             data_problems: [days_since_contact_change]}
+  - id: B-131
+    title: No contact change on record but days given (A2)
+    inputs: {contact_change_on_record: false, days_since_contact_change: 3}
+    expect: {route: HOLD, reason_code: HLD-DATA, matched_row: data_check,
+             data_problems: [days_since_contact_change]}
+
+  # --- request errors: not routed, no HLD-DATA (A6, A7)
+  - {id: B-140, title: Scope field is not in the contract (A6), inputs: {disbursement_type: journal},
+     expect: {request_error: [disbursement_type]}}
+  - {id: B-141, title: Workflow field is not in the contract (A7), inputs: {callback_outcome: failed},
+     expect: {request_error: [callback_outcome]}}
+  - {id: B-142, title: Missing request ID, remove: [request_id], expect: {request_error: [request_id]}}
+  - {id: B-143, title: Business date not ISO, inputs: {business_date: "18/12/2026"},
+     expect: {request_error: [business_date]}}
+  - {id: B-144, title: Business date that does not exist, inputs: {business_date: "2026-02-30"},
+     expect: {request_error: [business_date]}}

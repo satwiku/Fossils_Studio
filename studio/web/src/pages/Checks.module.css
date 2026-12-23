@@ -1,0 +1,171 @@
+.page {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.intro {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.intro p {
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+}
+
+.runBar {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.run {
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.75rem 1.6rem;
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+.run:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.ranOn {
+  color: var(--ink-faint);
+  font-size: 0.92rem;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem 1.3rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+  box-shadow: var(--shadow);
+}
+
+.number {
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.totalIcon {
+  font-size: 1.6rem;
+}
+
+.passed {
+  border-color: #86c9a0;
+  background: var(--pass-bg);
+  color: var(--pass);
+}
+
+.passed .number {
+  color: var(--pass);
+}
+
+.failedTotal {
+  border-color: #eb9f97;
+  background: var(--fail-bg);
+  color: var(--fail);
+}
+
+.failedTotal .number {
+  color: var(--fail);
+}
+
+.suiteCount {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.suiteNote {
+  color: var(--ink-soft);
+  margin-bottom: 0.8rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  font-size: 0.93rem;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.table thead th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+  font-weight: 700;
+  border-bottom: 2px solid var(--line-strong);
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+}
+
+.id {
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.failed th,
+.failed td {
+  background: var(--fail-bg);
+}
+
+.outcome {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.55rem;
+}
+
+.row {
+  color: var(--ink-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.problems {
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.rejected {
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-style: italic;
+}
+
+.waiting {
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  padding: 1rem 0;
+}

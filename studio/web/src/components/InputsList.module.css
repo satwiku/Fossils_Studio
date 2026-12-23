@@ -1,0 +1,28 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.6rem 1.25rem;
+  margin: 0;
+}
+
+.item {
+  border-left: 3px solid var(--line);
+  padding: 0.15rem 0 0.15rem 0.7rem;
+}
+
+.item dt {
+  font-size: 0.85rem;
+  color: var(--ink-faint);
+  font-weight: 650;
+}
+
+.item dd {
+  margin: 0;
+  font-weight: 650;
+  font-size: 1.02rem;
+}
+
+.flagged {
+  border-left-color: var(--fail);
+  background: var(--fail-bg);
+}

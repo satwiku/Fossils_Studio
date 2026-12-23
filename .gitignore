@@ -10,3 +10,5 @@ studio/web/dist/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
+studio/web/test-results/
+studio/web/playwright-report/

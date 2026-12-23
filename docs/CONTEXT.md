@@ -13,7 +13,7 @@ Large, long-lived applications (20+ years, several stacks) hold business rules i
 
 Rule types covered: Workflow, Calculation, Data Filtering, Control Gate, Decision, Exception & Recovery, Eligibility. Not every rule needs to reach level 3; maturity is tracked per rule.
 
-## Direction from Ram (reviewer), 6 Dec 2026
+## Direction from the Product lead (reviewer), 6 Dec 2026
 - The overall approach is right. **Skip the "Developer PR" path (Loop B) for now.** It's needed later, not now.
 - The UI is called **Fossils Studio**: **one UI with three logins**: **Runner**, **SME Reviewer**, **General**.
 - Use **Abstract Syntax Trees**, as in the earlier AI Twin work.

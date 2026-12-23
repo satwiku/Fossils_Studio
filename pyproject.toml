@@ -15,6 +15,7 @@ dependencies = [
     "uvicorn",
     "pydantic",
     "python-dotenv",
+    "zen-engine==2.1.8",  # GoRules ZEN; disbursement flow only (DECISIONS D55)
 ]
 
 [project.optional-dependencies]

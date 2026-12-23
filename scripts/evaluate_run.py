@@ -1,6 +1,6 @@
 """Evaluation of one run, and stability between two runs (ARCHITECTURE §13).
 
-This is the only script that reads `answer-keys/` (CLAUDE.md rule 5). What it writes
+Only this script, `scripts/decision_tests.py` and `tests/` read `answer-keys/` (rule 5, D68). What it writes
 (`runs/<id>/metrics.json`, `compare-<run>.json`) contains answer-key names and must never be given
 to an agent: no prompt, skill, agent file or fixture is built from a run's evaluation files.
 

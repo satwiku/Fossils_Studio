@@ -1,0 +1,267 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "edges": [
+    {
+      "id": "request-parameters",
+      "sourceId": "request",
+      "targetId": "parameters",
+      "type": "edge"
+    },
+    {
+      "id": "parameters-routing",
+      "sourceId": "parameters",
+      "targetId": "routing",
+      "type": "edge"
+    },
+    {
+      "id": "routing-decision",
+      "sourceId": "routing",
+      "targetId": "decision",
+      "type": "edge"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "request",
+      "name": "Checked request",
+      "position": {
+        "x": 80,
+        "y": 120
+      },
+      "type": "inputNode"
+    },
+    {
+      "content": {
+        "executionMode": "single",
+        "expressions": [
+          {
+            "id": "large_amount",
+            "key": "params.large_amount",
+            "value": "250000.00"
+          },
+          {
+            "id": "new_payee_amount",
+            "key": "params.new_payee_amount",
+            "value": "50000.00"
+          },
+          {
+            "id": "new_payee_age_days",
+            "key": "params.new_payee_age_days",
+            "value": "30"
+          },
+          {
+            "id": "contact_change_days",
+            "key": "params.contact_change_days",
+            "value": "15"
+          },
+          {
+            "id": "third_party_wire_amount",
+            "key": "params.third_party_wire_amount",
+            "value": "10000.00"
+          }
+        ],
+        "inputField": null,
+        "outputPath": null,
+        "passThrough": true
+      },
+      "id": "parameters",
+      "name": "Parameters (DISB-ROUTE-001 v0.1)",
+      "position": {
+        "x": 330,
+        "y": 120
+      },
+      "type": "expressionNode"
+    },
+    {
+      "content": {
+        "executionMode": "single",
+        "hitPolicy": "first",
+        "inputField": null,
+        "inputs": [
+          {
+            "field": "account_restricted",
+            "id": "restricted",
+            "name": "Account restriction"
+          },
+          {
+            "field": "exploitation_concern",
+            "id": "exploitation",
+            "name": "Exploitation concern"
+          },
+          {
+            "field": "combined_amount",
+            "id": "amount",
+            "name": "Amount, combined (USD)"
+          },
+          {
+            "field": "payee_type",
+            "id": "payee_type",
+            "name": "Payee type"
+          },
+          {
+            "field": "payee_age_days",
+            "id": "payee_age",
+            "name": "Payee age (days)"
+          },
+          {
+            "field": "contact_change_on_record",
+            "id": "contact_on_record",
+            "name": "Contact change on record"
+          },
+          {
+            "field": "days_since_contact_change",
+            "id": "contact_days",
+            "name": "Days since contact change"
+          },
+          {
+            "field": "method",
+            "id": "method",
+            "name": "Method"
+          }
+        ],
+        "outputPath": null,
+        "outputs": [
+          {
+            "field": "row",
+            "id": "row",
+            "name": "Row"
+          },
+          {
+            "field": "route",
+            "id": "route",
+            "name": "Route"
+          },
+          {
+            "field": "reason_code",
+            "id": "reason_code",
+            "name": "Reason code"
+          }
+        ],
+        "passThrough": false,
+        "rules": [
+          {
+            "_description": "Account restriction: Hold",
+            "_id": "row1",
+            "amount": "",
+            "contact_days": "",
+            "contact_on_record": "",
+            "exploitation": "",
+            "method": "",
+            "payee_age": "",
+            "payee_type": "",
+            "reason_code": "\"HLD-RESTRICT\"",
+            "restricted": "true",
+            "route": "\"HOLD\"",
+            "row": "1"
+          },
+          {
+            "_description": "Exploitation concern: Hold",
+            "_id": "row2",
+            "amount": "",
+            "contact_days": "",
+            "contact_on_record": "",
+            "exploitation": "true",
+            "method": "",
+            "payee_age": "",
+            "payee_type": "",
+            "reason_code": "\"HLD-EXPLOIT\"",
+            "restricted": "",
+            "route": "\"HOLD\"",
+            "row": "2"
+          },
+          {
+            "_description": "Large amount: Supervisor approval",
+            "_id": "row3",
+            "amount": ">= params.large_amount",
+            "contact_days": "",
+            "contact_on_record": "",
+            "exploitation": "",
+            "method": "",
+            "payee_age": "",
+            "payee_type": "",
+            "reason_code": "\"SUP-LARGE\"",
+            "restricted": "",
+            "route": "\"SUPERVISOR_APPROVAL\"",
+            "row": "3"
+          },
+          {
+            "_description": "New third-party payee: Supervisor approval",
+            "_id": "row4",
+            "amount": ">= params.new_payee_amount",
+            "contact_days": "",
+            "contact_on_record": "",
+            "exploitation": "",
+            "method": "",
+            "payee_age": "< params.new_payee_age_days",
+            "payee_type": "\"third_party\"",
+            "reason_code": "\"SUP-NEWPAYEE\"",
+            "restricted": "",
+            "route": "\"SUPERVISOR_APPROVAL\"",
+            "row": "4"
+          },
+          {
+            "_description": "Recent contact change: Callback",
+            "_id": "row5",
+            "amount": "",
+            "contact_days": "<= params.contact_change_days",
+            "contact_on_record": "true",
+            "exploitation": "",
+            "method": "",
+            "payee_age": "",
+            "payee_type": "",
+            "reason_code": "\"CBK-CONTACT\"",
+            "restricted": "",
+            "route": "\"CALLBACK\"",
+            "row": "5"
+          },
+          {
+            "_description": "Third-party wire: Callback",
+            "_id": "row6",
+            "amount": ">= params.third_party_wire_amount",
+            "contact_days": "",
+            "contact_on_record": "",
+            "exploitation": "",
+            "method": "\"wire\"",
+            "payee_age": "",
+            "payee_type": "\"third_party\"",
+            "reason_code": "\"CBK-3P-WIRE\"",
+            "restricted": "",
+            "route": "\"CALLBACK\"",
+            "row": "6"
+          },
+          {
+            "_description": "No earlier row applies: Straight through",
+            "_id": "row7",
+            "amount": "",
+            "contact_days": "",
+            "contact_on_record": "",
+            "exploitation": "",
+            "method": "",
+            "payee_age": "",
+            "payee_type": "",
+            "reason_code": "\"STP\"",
+            "restricted": "",
+            "route": "\"STRAIGHT_THROUGH\"",
+            "row": "7"
+          }
+        ]
+      },
+      "id": "routing",
+      "name": "Routing table (DISB-ROUTE-001 v0.1)",
+      "position": {
+        "x": 620,
+        "y": 120
+      },
+      "type": "decisionTableNode"
+    },
+    {
+      "id": "decision",
+      "name": "Route",
+      "position": {
+        "x": 1000,
+        "y": 120
+      },
+      "type": "outputNode"
+    }
+  ]
+}

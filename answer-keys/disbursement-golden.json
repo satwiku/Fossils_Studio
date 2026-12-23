@@ -1,0 +1,197 @@
+{
+  "cases": [
+    {
+      "expected_reason_code": "HLD-RESTRICT",
+      "expected_route": "HOLD",
+      "expected_row": 1,
+      "id": "GT-01",
+      "inputs": {
+        "account_restricted": true,
+        "amount": "300000.00",
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "wire",
+        "payee_age_days": 365,
+        "payee_type": "first_party"
+      },
+      "procedure_row": "Row 1",
+      "title": "A restriction holds the payment even when row 3 would also match"
+    },
+    {
+      "expected_reason_code": "HLD-EXPLOIT",
+      "expected_route": "HOLD",
+      "expected_row": 2,
+      "id": "GT-02",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "5000.00",
+        "days_since_contact_change": null,
+        "exploitation_concern": true,
+        "method": "ach",
+        "payee_age_days": 365,
+        "payee_type": "first_party"
+      },
+      "procedure_row": "Row 2",
+      "title": "An exploitation concern holds even a small first-party payment"
+    },
+    {
+      "expected_reason_code": "SUP-LARGE",
+      "expected_route": "SUPERVISOR_APPROVAL",
+      "expected_row": 3,
+      "id": "GT-03",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "250000.00",
+        "days_since_contact_change": 3,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 365,
+        "payee_type": "first_party"
+      },
+      "procedure_row": "Row 3",
+      "title": "Exactly $250,000.00 meets “or more”, and row 3 beats a recent contact change (row 5)"
+    },
+    {
+      "expected_reason_code": "STP",
+      "expected_route": "STRAIGHT_THROUGH",
+      "expected_row": 7,
+      "id": "GT-04",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "249999.99",
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "wire",
+        "payee_age_days": 365,
+        "payee_type": "first_party"
+      },
+      "procedure_row": "Row 7",
+      "title": "One cent under $250,000 goes straight through"
+    },
+    {
+      "expected_reason_code": "SUP-NEWPAYEE",
+      "expected_route": "SUPERVISOR_APPROVAL",
+      "expected_row": 4,
+      "id": "GT-05",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "50000.00",
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 29,
+        "payee_type": "third_party"
+      },
+      "procedure_row": "Row 4",
+      "title": "Exactly $50,000.00 to a 29-day-old third-party payee needs a supervisor"
+    },
+    {
+      "expected_reason_code": "CBK-3P-WIRE",
+      "expected_route": "CALLBACK",
+      "expected_row": 6,
+      "id": "GT-06",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "80000.00",
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "wire",
+        "payee_age_days": 30,
+        "payee_type": "third_party"
+      },
+      "procedure_row": "Row 6",
+      "title": "A payee exactly 30 days old is not new, so the request falls to the wire callback"
+    },
+    {
+      "expected_reason_code": "CBK-CONTACT",
+      "expected_route": "CALLBACK",
+      "expected_row": 5,
+      "id": "GT-07",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "500.00",
+        "days_since_contact_change": 15,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 365,
+        "payee_type": "first_party"
+      },
+      "procedure_row": "Row 5",
+      "title": "A contact change exactly 15 days ago triggers a callback"
+    },
+    {
+      "expected_reason_code": "STP",
+      "expected_route": "STRAIGHT_THROUGH",
+      "expected_row": 7,
+      "id": "GT-08",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "500.00",
+        "days_since_contact_change": 16,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 365,
+        "payee_type": "first_party"
+      },
+      "procedure_row": "Row 7",
+      "title": "A change 16 days ago does not"
+    },
+    {
+      "expected_reason_code": "CBK-3P-WIRE",
+      "expected_route": "CALLBACK",
+      "expected_row": 6,
+      "id": "GT-09",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "10000.00",
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "wire",
+        "payee_age_days": 365,
+        "payee_type": "third_party"
+      },
+      "procedure_row": "Row 6",
+      "title": "Exactly $10,000.00 by wire to a third party needs a callback"
+    },
+    {
+      "expected_reason_code": "STP",
+      "expected_route": "STRAIGHT_THROUGH",
+      "expected_row": 7,
+      "id": "GT-10",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "9999.99",
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "wire",
+        "payee_age_days": 365,
+        "payee_type": "third_party"
+      },
+      "procedure_row": "Row 7",
+      "title": "One cent under $10,000 goes straight through"
+    },
+    {
+      "expected_reason_code": "HLD-DATA",
+      "expected_route": "HOLD",
+      "expected_row": "data_check",
+      "id": "GT-11",
+      "inputs": {
+        "account_restricted": false,
+        "amount": null,
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "wire",
+        "payee_age_days": 10,
+        "payee_type": "third_party"
+      },
+      "procedure_row": "General rules",
+      "title": "A missing amount is held, never guessed"
+    }
+  ],
+  "golden": true,
+  "procedure": {
+    "id": "DISB-ROUTE-001",
+    "version": "0.1"
+  },
+  "source": "DISB-ROUTE-001 v0.1 procedure document (docs/disbursement/DISB-ROUTE-001-procedure-v0.1.docx; Markdown copy .md), section \"Disbursement routing golden tests\" (tables \"The 11 test cases\" and \"What each test proves\"), added Dec 21 by the Business SME"
+}

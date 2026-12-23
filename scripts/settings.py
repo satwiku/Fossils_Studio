@@ -7,7 +7,8 @@ Variables already set in the environment win over `.env`.
 Relative `STORE_DIR`, `WORKSPACE_DIR` and `HANDOFF_DIR` are resolved against the repo root;
 `~` is expanded. Inline comments (`KEY=value   # comment`) are stripped.
 
-The API key is never printed or logged: use `api_key()` only where the client is built.
+The API key and the Studio sign-in secret are never printed or logged: use `api_key()` only where the
+client is built, and `jwt_secret()` only where tokens are signed or checked (studio/api/auth.py).
 """
 from __future__ import annotations
 
@@ -100,6 +101,11 @@ def api_key() -> str:
     return env("ANTHROPIC_API_KEY", default="")
 
 
+def jwt_secret() -> str:
+    """The secret that signs Fossils Studio sign-in tokens (STUDIO_JWT_SECRET), or ''. Never log it."""
+    return env("STUDIO_JWT_SECRET", default="")
+
+
 def _load_yaml_list(filename: str, key: str) -> list[dict[str, Any]]:
     path = CONFIG_DIR / filename
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -124,6 +130,7 @@ def summary() -> dict[str, Any]:
     out: dict[str, Any] = {name: str(fn()) for name, fn in _LAZY.items()}
     out["REPO_ROOT"] = str(REPO_ROOT)
     out["ANTHROPIC_API_KEY"] = "set" if api_key() else "not set"
+    out["STUDIO_JWT_SECRET"] = "set" if jwt_secret() else "not set"
     return out
 
 

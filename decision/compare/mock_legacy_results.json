@@ -1,0 +1,225 @@
+{
+  "cases": [
+    {
+      "id": "C-01",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "4800.00",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": false,
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 400,
+        "payee_type": "first_party",
+        "request_id": "SYN-MOCK-001",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "STP",
+        "route": "STRAIGHT_THROUGH"
+      },
+      "title": "Small first-party ACH"
+    },
+    {
+      "id": "C-02",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "10000.00",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": false,
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "wire",
+        "payee_age_days": 400,
+        "payee_type": "third_party",
+        "request_id": "SYN-MOCK-002",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "CBK-3P-WIRE",
+        "route": "CALLBACK"
+      },
+      "title": "Third-party wire of exactly 10,000.00"
+    },
+    {
+      "id": "C-03",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "50000.00",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": false,
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 10,
+        "payee_type": "third_party",
+        "request_id": "SYN-MOCK-003",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "STP",
+        "route": "STRAIGHT_THROUGH"
+      },
+      "title": "New third-party payee, exactly 50,000.00 (differs on purpose: legacy treats 50,000.00 as under the limit)"
+    },
+    {
+      "id": "C-04",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "249999.99",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": false,
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 400,
+        "payee_type": "first_party",
+        "request_id": "SYN-MOCK-004",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "STP",
+        "route": "STRAIGHT_THROUGH"
+      },
+      "title": "First-party 249,999.99, just under the large-amount limit"
+    },
+    {
+      "id": "C-05",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "4800.00",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": true,
+        "days_since_contact_change": 15,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 400,
+        "payee_type": "first_party",
+        "request_id": "SYN-MOCK-005",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "CBK-CONTACT",
+        "route": "CALLBACK"
+      },
+      "title": "Contact change 15 days ago"
+    },
+    {
+      "id": "C-06",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "300000.00",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": true,
+        "days_since_contact_change": 6,
+        "exploitation_concern": false,
+        "method": "wire",
+        "payee_age_days": 400,
+        "payee_type": "first_party",
+        "request_id": "SYN-MOCK-006",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "CBK-CONTACT",
+        "route": "CALLBACK"
+      },
+      "title": "300,000.00 with a phone change last week (differs on purpose: legacy checks the contact change first)"
+    },
+    {
+      "id": "C-07",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "30000.00",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": false,
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 10,
+        "payee_type": "third_party",
+        "request_id": "SYN-MOCK-007",
+        "same_day_prior_amount_to_payee": "20000.00"
+      },
+      "legacy": {
+        "reason_code": "SUP-NEWPAYEE",
+        "route": "SUPERVISOR_APPROVAL"
+      },
+      "title": "Split request: 30,000.00 after 20,000.00 earlier today to a new third-party payee"
+    },
+    {
+      "id": "C-08",
+      "inputs": {
+        "account_restricted": false,
+        "amount": "4800.00",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": false,
+        "days_since_contact_change": null,
+        "exploitation_concern": true,
+        "method": "ach",
+        "payee_age_days": 400,
+        "payee_type": "first_party",
+        "request_id": "SYN-MOCK-008",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "HLD-EXPLOIT",
+        "route": "HOLD"
+      },
+      "title": "Exploitation concern recorded"
+    },
+    {
+      "id": "C-09",
+      "inputs": {
+        "account_restricted": true,
+        "amount": "4800.00",
+        "business_date": "2026-12-18",
+        "contact_change_on_record": false,
+        "days_since_contact_change": null,
+        "exploitation_concern": true,
+        "method": "ach",
+        "payee_age_days": 400,
+        "payee_type": "first_party",
+        "request_id": "SYN-MOCK-009",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "HLD-EXPLOIT",
+        "route": "HOLD"
+      },
+      "title": "Restricted account with an exploitation concern (differs on purpose: same route, other reason code)"
+    },
+    {
+      "id": "C-10",
+      "inputs": {
+        "account_restricted": false,
+        "business_date": "2026-12-18",
+        "contact_change_on_record": false,
+        "days_since_contact_change": null,
+        "exploitation_concern": false,
+        "method": "ach",
+        "payee_age_days": 400,
+        "payee_type": "first_party",
+        "request_id": "SYN-MOCK-010",
+        "same_day_prior_amount_to_payee": "0.00"
+      },
+      "legacy": {
+        "reason_code": "HLD-DATA",
+        "route": "HOLD"
+      },
+      "title": "Amount missing"
+    }
+  ],
+  "differences_on_purpose": [
+    "C-03",
+    "C-06",
+    "C-09"
+  ],
+  "label": "MOCK legacy results for UI development only. Hand-written by the Fossils team: NOT output of the Legacy engineer's code and NOT real results. DF5 replaces this file with the real legacy run.",
+  "legacy_source": "MOCK (hand-written, synthetic)",
+  "mock": true,
+  "procedure": {
+    "id": "DISB-ROUTE-001",
+    "version": "0.1"
+  }
+}
